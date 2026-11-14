@@ -118,8 +118,8 @@ in the tree loads or decodes against the current architecture.
 
 `zoo/` holds the comparison models: persistence, linear extrapolation, ridge
 AR/ARX, ARIMA, SARIMAX, SVR, sparse GP, Kalman, XGBoost, LightGBM, LSTM (2 h and
-15 h), GluNet, PatchTST, N-HiTS, Chronos-Bolt, and zero-shot Chronos-2 and
-TimesFM 2.5, which have no export graph. XGBoost and LightGBM fit with their own
+15 h), GluNet, PatchTST, N-HiTS, Chronos-Bolt, and zero-shot Chronos-2,
+TimesFM 2.5 and Timestral (5M, 28M, 123M, 209M), which have no export graph. XGBoost and LightGBM fit with their own
 packages and export as a torch gather walk over one node table; split thresholds
 sit a margin off each cut so float32 and float64 inputs take the same branch.
 `zoo.run` fits a model, fills a leaderboard template and scores it; `zoo.score`
