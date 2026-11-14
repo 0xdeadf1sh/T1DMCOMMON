@@ -61,7 +61,9 @@ zero, so the fan's median is the median line. Offsets are non-decreasing across
 levels at every slot. Every value is clamped to `bg_clamp_mgdl` after the offset.
 
 The offsets are split-conformal: per slot, the empirical quantiles of
-`target − median` over calibration windows disjoint from the fit's draws.
+`target − median` over calibration windows. Those lie in the last 5 days of each
+person's train period, measured targets only; the last 10 days are held out of
+the fit.
 
 ## 5. What a zoo model is not
 

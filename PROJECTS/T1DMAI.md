@@ -117,16 +117,24 @@ in the tree loads or decodes against the current architecture.
 ## The model zoo
 
 `zoo/` holds the comparison models: persistence, linear extrapolation, ridge
-AR/ARX, SVR, sparse GP, Kalman, XGBoost, LSTM, GluNet, PatchTST, N-HiTS and
-Chronos-Bolt. XGBoost fits with the `xgboost` package and exports as a torch
-gather walk over its node table; its split thresholds sit a margin below each cut
-so float32 and float64 inputs take the same branch.
-All are scored on the MetaboNet live leaderboard by `zoo.run`, beside the
-transformer's own submissions through `zoo.score`; `zoo_runs/leaderboard.md` is
-the table. Two tracks: what-if, with doses after the origin as logged, and
-`--causal`, with them zeroed. On closed-loop sources the logged future insulin is
-the pump reacting to glucose not yet seen, so only the causal track describes a
-live forecast.
+AR/ARX, ARIMA, SARIMAX, SVR, sparse GP, Kalman, XGBoost, LightGBM, LSTM (2 h and
+15 h), GluNet, PatchTST, N-HiTS, Chronos-Bolt, and zero-shot Chronos-2 and
+TimesFM 2.5, which have no export graph. XGBoost and LightGBM fit with their own
+packages and export as a torch gather walk over one node table; split thresholds
+sit a margin off each cut so float32 and float64 inputs take the same branch.
+`zoo.run` fits a model, fills a leaderboard template and scores it; `zoo.score`
+scores the transformer's own submissions; `leaderboard.py` builds the README
+tables and figures from those predictions. Two tracks: what-if, with doses after
+the origin as logged, and `--causal`, with them zeroed. On closed-loop sources
+the logged future insulin is the pump reacting to glucose not yet seen, so only
+the causal track describes a live forecast.
+
+The last 10 days of each person's train period are held out of every fit: days
+−10 to −5 select the epoch of the trained networks, days −5 to 0 calibrate the
+exported bands. A window's last context reading is a measured one and its targets
+are measured readings only. Models are compared by a Wilcoxon signed-rank test on
+the mean absolute-error difference per subject, or per day on a one-subject
+record.
 
 Each model's `graph()` is built from the code its fit uses, so the exported
 `.pte` and the scored model are one implementation. `zoo.export` writes the
