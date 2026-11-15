@@ -117,10 +117,11 @@ in the tree loads or decodes against the current architecture.
 ## The model zoo
 
 `zoo/` holds the comparison models: persistence, linear extrapolation, ridge
-AR/ARX, ARIMA, SARIMAX, SVR, sparse GP, Kalman, XGBoost, LightGBM, LSTM (2 h and
-15 h), GluNet, PatchTST, N-HiTS, Chronos-Bolt, zero-shot Chronos-2 and
-TimesFM 2.5, and Timestral (5M, 28M, 123M, 209M; zero-shot and fully fine-tuned),
-the last three with no export graph. XGBoost and LightGBM fit with their own
+AR/ARX, ARIMA, SARIMAX, SVR, sparse GP, Kalman, XGBoost, LightGBM, MiniRocket,
+LSTM (2 h and 15 h), GluNet, PatchTST, N-HiTS, Chronos-Bolt, zero-shot Chronos-2
+and TimesFM 2.5, and Timestral (5M, 28M, 123M, 209M; zero-shot and fully
+fine-tuned); MiniRocket and the last three have no export graph. MiniRocket's
+band is the calibration-day residual quantiles of `SPEC/zoo.md` §4. XGBoost and LightGBM fit with their own
 packages and export as a torch gather walk over one node table; split thresholds
 sit a margin off each cut so float32 and float64 inputs take the same branch.
 `zoo.run` fits a model, fills a leaderboard template and scores it; `zoo.score`
