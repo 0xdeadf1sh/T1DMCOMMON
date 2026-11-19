@@ -186,6 +186,13 @@ its adapters.
 forecaster without a descriptor and an artifact, so a device with no `.pte`
 publishes no forecast, and neither does the warm-up window.
 
+**One model runs: the selected one.** The Models list shows every installed model, and
+its radio picks the one that is loaded and forecast each tick, transformer or zoo. An
+unselected model loads only for an on-demand run — a backtest, Compare, an adapter fit —
+and closes after it. No setting raises the count. A switch forecasts at once; until that run
+lands, the model's last forecast shows if it is within the freshness limit and from the same
+source.
+
 **A backtest scores a model on days it did not forecast.** The Models drill-down
 replays the last 30 or 90 days, or the whole record, through one model as it runs
 now — offset, adapter, smoothing — on every sensor with readings, hidden ones
@@ -202,18 +209,18 @@ the days it was fitted on.
 
 **Zoo models are a second family, kept apart.** A `t1dm-zoo-1` bundle
 (`../SPEC/zoo.md`) imports through the same zip path, and `ModelStore.discover`
-skips it so the transformer path never sees it. `ZooController` loads it, runs it
-each forecast tick from `fitBgSeries` and `ChannelBuilder.rawDoseSlots`, and
-publishes its own predictions flow. A zoo model may be selected: `InferenceController.onZoo`
+skips it so the transformer path never sees it. `ZooController` parses every zoo
+descriptor, loads the selected one alone, runs it each forecast tick from
+`fitBgSeries` and `ChannelBuilder.rawDoseSlots`, and publishes its own predictions flow. A zoo model may be selected: `InferenceController.onZoo`
 then puts its forecast first in `InferenceState.predictions` and persists it, so the
 graph, glance, watch and predicted-excursion alarms follow it. `authorityModelInfo`
 stays null, so the dose advisor and the sensitivity probe withhold; no adapter or band
 fit takes it. The bg window fill and the fan are in the Rust
 core (`zoo.rs`), pinned to `T1DMAI`'s `zoo.golden` vectors.
 
-**Compare** builds one backtest plan sized to the longest context of every loaded
-model, runs each model on it, and scores each only on the origins all of them
-forecast, so the ranking is on shared windows.
+**Compare** builds one backtest plan sized to the longest context of every installed
+model, runs the models on it one after another, and scores each only on the origins
+all of them forecast, so the ranking is on shared windows.
 
 ## Safety posture
 
