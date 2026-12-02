@@ -46,6 +46,8 @@ Current at the time of writing — verify against the project:
   twice had to be deleted after private content reached GitHub. Never push, add a
   remote, or create a repository there without running it.
 - **`T1DMDROID` / `terse-ui-text`** — read before writing any user-facing string.
+- **All projects / `ascii-ui-text`** (here, `skills/`) — user-facing strings are ASCII only,
+  except the BG direction arrow.
 - **`T1DMDROID` / `android-device-testing`** — the build/deploy/screenshot loop.
 - **`T1DMDROID` gates, local only** — `:calc:testDebugUnitTest` (rail invariants
   on the dose calculator) and `cargo test -p t1dm-core` (bit-for-bit core
