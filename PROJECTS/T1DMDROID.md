@@ -331,14 +331,6 @@ point and follows the slow skin sensor, so treat it as a sustained-load gate
 rather than a per-inference thermometer), `getThermalHeadroomThresholds()`, the
 coarse thermal-status bucket, and battery temperature.
 
-**Widgets.** The HyperOS picker is a server-curated Xiaomi catalogue that excludes
-third-party widgets; the reliable path is in-app `requestPinAppWidget`. It fails
-*silently* — no failure callback — so two things are load-bearing: a real
-`previewLayout` **and** `previewImage`, and an `exported="true"` receiver so the
-launcher can render the preview cross-process. Widgets cannot animate
-continuously: a widget is `RemoteViews` in the launcher's process with no render
-loop. Glance has no canvas, so a chart must be rasterised to a bitmap.
-
 **Notification icons.** The prominent icon HyperOS shows in the shade is the
 static `<application android:icon>`, immutable at runtime. `setSmallIcon` drives
 only the status-bar silhouette; `setLargeIcon` renders but lands on the *right*,
