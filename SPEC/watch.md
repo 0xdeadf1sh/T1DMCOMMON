@@ -280,10 +280,13 @@ The palette is the phone's resolved theme, custom themes included.
 off type  field
  0  u8    kind = 0x07
  1  u8    state              0 VOID, 1 STABLE, 2 UNSURE, 3 HYPO, 4 HYPER
- 2  u16   eta_s              HYPO, HYPER: seconds from this push to the first step out; else 0
+ 2  u16   eta_s              HYPO, HYPER: seconds from this push to the first step out, 0 if out now; else 0
 ```
 
-The phone's glycemic status, as its top bar shows it. The forecast is scanned step by step
+The phone's glycemic status, as its top bar shows it. The last measurement comes first: when
+it is no older than `stale_min` and below the low threshold, the state is HYPO; at or above the
+high threshold, HYPER; `eta_s` is 0 in both cases, and the forecast is not consulted.
+Otherwise the forecast is scanned step by step
 for the first step whose hypo-alarm edge (`invariants.md` §6.1) is below the low threshold
 or whose hyper-alarm edge is at or above the high threshold. STABLE: no step is out.
 HYPO, HYPER: the first step out, one edge. UNSURE: both edges, at that step. VOID:
