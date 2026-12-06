@@ -118,8 +118,8 @@ ceiling is kept.
 
 When `bg_observed` in any of the four tails dips below `--tail-reject-below`
 (10 mg/dL by default, 0 to disable), the context is kept and the boundary dose is
-re-drawn, up to `TAIL_DOSE_REDRAWS` times, each from a stream keyed on the row
-seed and the re-draw's index; only if none clears the floor is the row re-drawn.
+re-drawn, up to `TAIL_DOSE_REDRAWS` doses in all, each re-draw from a stream keyed
+on the row seed and the re-draw's index; only if none clears the floor is the row re-drawn.
 When arm 0 itself dips below the floor no dose can lift it, and the row is
 re-drawn without re-drawing the dose.
 The cut keeps tails off the 1 mg/dL clamp at the price of a dose-conditioned
