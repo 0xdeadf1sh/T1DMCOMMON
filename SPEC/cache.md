@@ -48,6 +48,11 @@ already injected, basal and bolus on board, carbohydrate on board, queued
 post-hypo basal stand-down windows, HGO, the glucose-effectiveness equilibrium
 and its noise, the guardrails, CGM noise and lag.
 
+A pump is a device, not behaviour: it keeps delivering through the tail. With
+behaviour off an automated-delivery controller stops adjusting, and its pump falls
+back to the programmed basal profile, so a tail measures the dose and not the
+controller's answer to it.
+
 Nothing is chopped. Doses from before the boundary carry through the tail, so a
 tail's logged carbohydrate and insulin curves are the carried-over curve plus the
 boundary dose.
@@ -121,6 +126,7 @@ them:
 | `tail_<channel>.b2nd` | `(pool_size, 4, 24)` | a per-step channel over the four arms |
 | `tail_dose_<event_channel>.b2nd` | `(pool_size, 4)` | the boundary point dose, under `--events`; `0` where the arm has no such dose |
 | `skills.npy` | `(pool_size, 4)` float32 | the patient skills, written like `icr.npy` |
+| `modality.npy` | `(pool_size,)` int8 | the patient's therapy: `0` MDI, `1` sensor-augmented pump, `2` automated insulin delivery |
 
 The per-step tails cover every exported channel the model or a diagnostic reads —
 at least `bg_observed`, `bg`, `total_carb`, `total_insulin`, `basal_insulin`,
@@ -131,11 +137,17 @@ apart on disk, and a name is never shared between the two ranks.
 `skills.npy` columns are frozen in this order: `dietary_discipline`,
 `attentiveness`, `dosing_competence`, `lifestyle_consistency`.
 
+A pump row's `basal_insulin` is its slot deliveries under `invariants.md` §5, and
+under `--events` its `basal_u` carries an amount at every slot the pump delivered,
+with the rapid analogue's `basal_peak_min` and `basal_dur_h`. An MDI row's
+`basal_u` is a once-daily injection. `modality.npy` is what tells them apart.
+
 `meta.json` carries, beside what it already holds:
 
 | key | value |
 | --- | --- |
-| `cache_format` | `blosc2-ndarray-v3` |
+| `cache_format` | `blosc2-ndarray-v4` |
+| `modality_mdi_fraction` | the share of patients drawn on MDI |
 | `n_timesteps` | `2016`, the context alone |
 | `context_steps` | `2016` |
 | `tail_steps` | `24` |

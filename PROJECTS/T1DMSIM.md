@@ -40,7 +40,17 @@ Speed figures are machine-dependent, and a ratio can improve because the
 Boluses follow meals: each is dosed from the logged carb count over the patient's
 ICR, skipped below the patient's hypo threshold and cut within
 `BOLUS_REDUCE_MARGIN` above it. Corrections fire above a skill-lowered
-`BG_HIGH_THRESHOLD` once the patience window has run.
+`BG_HIGH_THRESHOLD` once the patience window has run. Every dose rounds to the
+patient's pen or pump step.
+
+A patient is on MDI with probability `MODALITY_MDI_FRACTION`, otherwise on a pump;
+a pump runs the AID controller with probability `PUMP_AID_FRACTION`, otherwise it
+is sensor-augmented. A pump delivers its basal profile per slot, scaled by the
+AID controller or a low suspend; AID also autoboluses above its threshold.
+
+Behaviour constants tagged `[FIT]` in `simulator.py` are fitted by
+`diff/fit_behaviour.py` to the MetaboNet quantiles in `diff/behaviour_targets.json`
+and the literature priors in `diff/behaviour_priors.json`.
 
 `main-old`, and `origin/main` until it is force-pushed, carry another policy: bolus
 count, time and dose drawn independent of meals, and a correction bolus gated on
@@ -51,8 +61,8 @@ glucose-effectiveness pull toward the equilibrium runs at every step and
 dominates below `RENAL_THRESHOLD`. Above that threshold `RENAL_CLEARANCE_RATE`
 excretes glucose on top, at a damping tune carrying a `[DAMP]` tag, not the
 UVA/Padova value. An unbolused meal stays high for hours. Seeds 1000–1011 over
-168 h each, after a 48 h warm-up, put `bg_observed` at a 142.5 mg/dL mean, SD 57.1,
-6.8% below 70 mg/dL, 71.9% in 70–180 and 0.07% at the 400 ceiling. True BG is
+168 h each, after a 48 h warm-up, put `bg_observed` at a 141.7 mg/dL mean, SD 55.3,
+6.0% below 70 mg/dL, 74.3% in 70–180 and 0.1% at the 400 ceiling. True BG is
 clamped to [`BG_CLAMP_MIN`, `BG_CLAMP_MAX`] = [1, 400] mg/dL.
 
 An undosed tail can fall to that floor: behaviour is off, so no rescue fires, and
@@ -70,8 +80,9 @@ re-draws any row whose tail dips below `--tail-reject-below` (`../SPEC/cache.md`
 What leaves the simulator is what the patient believes: `total_carb` and the
 `carb_g` / `carb_gi` events carry guessed grams and a guessed GI at the true onset
 step, and `total_insulin` / `basal_insulin` / `bolus_insulin` and the dose events
-carry the intended dose, before the injection-site factor. A meal logs the carb
-count its bolus is dosed from. Blood glucose runs on the `*_true` keys, which the
+carry the intended dose, before the injection-site factor. A bolused meal, when
+logged, logs the carb count its bolus is dosed from; some bolused meals and many
+unbolused carbs are not logged at all. Blood glucose runs on the `*_true` keys, which the
 cache does not store. `../SPEC/cache.md` §4 is the rule.
 
 `main` has both splits. `main-old` predates both and exports true carbohydrate and

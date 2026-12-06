@@ -259,6 +259,13 @@ A long-acting basal is a Bateman curve over its action window:
 U100 — U300's half-AUC falls 3 h later at steady state (Becker 2015) — and 12 h
 for U300 and degludec. The window ends where 3% of the untruncated area remains.
 
+A pump has no long-acting analogue. It delivers its basal as the rapid analogue it
+boluses with, one amount per five-minute slot, and each slot is a rapid bolus
+curve of that amount. Every slot dose sits below the 0.5 U floor of the bolus
+formula, so every slot shares one shape — `θ` and duration at 0.5 U — and the
+basal channel is that shape convolved with the delivered slot amounts. A temporary
+rate or a suspension changes the amounts, never the shape.
+
 The glycaemic index shapes the carbohydrate gamma rather than scaling it: a high
 GI concentrates the appearance into an early peak, a low GI spreads it. Every
 carbohydrate curve in the suite is drawn from it; `T1DMSIM` draws a GI per meal and
