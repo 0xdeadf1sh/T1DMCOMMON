@@ -45,8 +45,8 @@ the context — and 24 steps run.
 A behaviour-off copy skips `_generate_day_events`, pending-event activation and
 `_check_and_correct`. Everything else keeps running: `_plan_day`, the curves
 already injected, basal and bolus on board, carbohydrate on board, queued
-post-hypo basal stand-down windows, HGO, the glucose-effectiveness equilibrium
-and its noise, the guardrails, CGM noise and lag.
+post-hypo basal stand-down windows, the UVA/Padova physiology and the
+circadian, illness and alcohol terms that modulate it, and CGM noise.
 
 A pump is a device, not behaviour: it keeps delivering through the tail. With
 behaviour off an automated-delivery controller stops adjusting, and its pump falls
@@ -142,11 +142,16 @@ under `--events` its `basal_u` carries an amount at every slot the pump delivere
 with the rapid analogue's `basal_peak_min` and `basal_dur_h`. An MDI row's
 `basal_u` is a once-daily injection. `modality.npy` is what tells them apart.
 
+From `v5`, `bg` and `bg_observed` come from the UVA/Padova model: `bg` is plasma
+glucose and `bg_observed` the interstitial glucose with sensor noise. `hgo` is that
+model's endogenous glucose production in g per step, and `insulin_resistance` the
+multiplier dividing its insulin action.
+
 `meta.json` carries, beside what it already holds:
 
 | key | value |
 | --- | --- |
-| `cache_format` | `blosc2-ndarray-v4` |
+| `cache_format` | `blosc2-ndarray-v5` |
 | `modality_mdi_fraction` | the share of patients drawn on MDI |
 | `n_timesteps` | `2016`, the context alone |
 | `context_steps` | `2016` |

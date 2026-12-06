@@ -10,8 +10,8 @@ cache, and emits the normalization statistics that pipeline consumes.
 `../SPEC/cache.md` is that cache's contract: row geometry, the four
 counterfactual tails, the arrays and the meta keys. `cache_simulator.py` builds
 it — the 2016-step context, the four behaviour-off tails, the `tail_` and
-`tail_dose_` arrays, `skills.npy`, the geometry meta keys and `cache_format`
-`blosc2-ndarray-v3`. `cache_simulator.py`, `CLAUDE.md`, `README.md`,
+`tail_dose_` arrays, `skills.npy`, `modality.npy`, the geometry meta keys and
+`cache_format` `blosc2-ndarray-v5`. `cache_simulator.py`, `CLAUDE.md`, `README.md`,
 `docs/math.md` and both cache tests name `cache.md` by path, so an agent entering
 by the repository's own files reaches the contract.
 
@@ -56,24 +56,24 @@ and the literature priors in `diff/behaviour_priors.json`.
 count, time and dose drawn independent of meals, and a correction bolus gated on
 `HYPER_CORRECTION_PROBABILITY`. A claim about dosing names its branch.
 
-Insulin is not the only thing that brings BG down: the insulin-independent
-glucose-effectiveness pull toward the equilibrium runs at every step and
-dominates below `RENAL_THRESHOLD`. Above that threshold `RENAL_CLEARANCE_RATE`
-excretes glucose on top, at a damping tune carrying a `[DAMP]` tag, not the
-UVA/Padova value. An unbolused meal stays high for hours. Seeds 1000–1011 over
-168 h each, after a 48 h warm-up, put `bg_observed` at a 141.7 mg/dL mean, SD 55.3,
-6.0% below 70 mg/dL, 74.3% in 70–180 and 0.1% at the 400 ceiling. True BG is
-clamped to [`BG_CLAMP_MIN`, `BG_CLAMP_MAX`] = [1, 400] mg/dL.
+Blood glucose is the UVA/Padova model (`padova.py`), a numba port of simglucose's
+2008 model that matches it within 0.21 mg/dL on its 30 patients. Patients are
+drawn from a population fitted to its 10 adults, and their therapy settings
+scatter around the ones derived from their own parameters. The model has no
+glucagon counter-regulation. Seeds 1000–1011 over 168 h each, after a 48 h
+warm-up, put `bg_observed` at a 128.4 mg/dL mean, SD 47.0, 8.5% below 70 mg/dL,
+3.0% below 54, 78.7% in 70–180 and 0.0% at the 400 ceiling. Exported BG is clamped
+to [`BG_CLAMP_MIN`, `BG_CLAMP_MAX`] = [1, 400] mg/dL; the model state is not.
 
-An undosed tail can fall to that floor: behaviour is off, so no rescue fires, and
-the glucose-effectiveness pull at `GE_RATE` 0.015 does not stop it; one fell
-105 → 1.5 mg/dL inside 2 h. No test pins the undosed tail's floor or the hypo
-rescue refractories.
+The reactive behaviour constants (rescue, correction, CGM-check, AID) carry their
+values from the previous engine and are not fitted to Padova. Time below 54 mg/dL
+breaks the hypo invariant in `CLAUDE.md` (mean ≤ 2%) on that run.
 
-A boundary bolus does it far more often: about 8% of bolus-arm tails reach the
-1 mg/dL clamp, and over half of those dosed 5–20 U fall below 54 mg/dL. The cache
-re-draws any row whose tail dips below `--tail-reject-below` (`../SPEC/cache.md`
-§5), so at the default no stored tail touches the clamp.
+An undosed tail can fall far: behaviour is off, so no rescue fires, and nothing in
+the model counters a low. No test pins the undosed tail's floor or the hypo rescue
+refractories. A boundary bolus can drive a tail to the clamp; the cache re-draws any
+row whose tail dips below `--tail-reject-below` (`../SPEC/cache.md` §5), so at the
+default no stored tail touches the clamp.
 
 ## The exported record is the patient's log
 
@@ -92,9 +92,8 @@ shape says which branch built it.
 
 ## Stale artefacts on disk
 
-`diff/README.md`, `diff/stats.json` and the `uva_padova/` reports describe a
-different simulator. Regenerating them
-needs the three real datasets and simglucose, neither of which is on this machine.
+`diff/README.md` and `diff/stats.json` describe a different simulator.
+Regenerating them needs the three real datasets, which are not on this machine.
 The comparison mechanism stays and still reads `diff/stats.json`.
 Its `datasets.Sim` mean of 162.9 mg/dL is an older simulator's, so the gap
 `DATASET.md` reports is measured against that.
