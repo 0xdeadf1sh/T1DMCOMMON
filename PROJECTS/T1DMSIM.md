@@ -61,13 +61,16 @@ Blood glucose is the UVA/Padova model (`padova.py`), a numba port of simglucose'
 drawn from a population fitted to its 10 adults, and their therapy settings
 scatter around the ones derived from their own parameters. The model has no
 glucagon counter-regulation. Seeds 1000–1011 over 168 h each, after a 48 h
-warm-up, put `bg_observed` at a 128.4 mg/dL mean, SD 47.0, 8.5% below 70 mg/dL,
-3.0% below 54, 78.7% in 70–180 and 0.0% at the 400 ceiling. Exported BG is clamped
+warm-up, put `bg_observed` at a 139.8 mg/dL mean, SD 47.6, 4.4% below 70 mg/dL,
+0.6% below 54, 76.8% in 70–180 and 0.0% at the 400 ceiling. Exported BG is clamped
 to [`BG_CLAMP_MIN`, `BG_CLAMP_MAX`] = [1, 400] mg/dL; the model state is not.
 
-The reactive behaviour constants (rescue, correction, CGM-check, AID) carry their
-values from the previous engine and are not fitted to Padova. Time below 54 mg/dL
-breaks the hypo invariant in `CLAUDE.md` (mean ≤ 2%) on that run.
+The reactive behaviour constants (rescue, correction, CGM-check, urgent-low alarm,
+AID, therapy error, dawn) are fitted on the Padova engine by
+`diff/fit_behaviour.py --reactive`. On 150 held-out patients, episodes below
+55 mg/dL CGM average 0.40 h, the MetaboNet adult figure; 2.4% exceed 1 h and none
+exceeds 2 h. The severe-episode bound in `CLAUDE.md` (max ≤ 1 h, mean ≤ 0.15 h)
+does not hold.
 
 An undosed tail can fall far: behaviour is off, so no rescue fires, and nothing in
 the model counters a low. No test pins the undosed tail's floor or the hypo rescue
