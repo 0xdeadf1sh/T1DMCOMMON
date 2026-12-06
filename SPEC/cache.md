@@ -81,12 +81,12 @@ reproducing the one built without tails.
 | draw | distribution |
 | --- | --- |
 | bolus | log-uniform `0.5 .. 20` U |
-| bolus analogue | uniform over `BOLUS_VARIANTS` |
 | carbohydrate | log-uniform `5 .. 120` g |
 | glycaemic index | uniform `0 .. 100` |
 
-The bolus PK shape comes from `bolus_pk_for_dose` on the intended dose, as a meal
-bolus does; `invariants.md` §5 holds the curve.
+The bolus is the patient's own analogue (`bolus_type`), the one the physiology
+absorbs at. Its logged PK shape comes from `bolus_pk_for_dose` on the intended
+dose, as a meal bolus does; `invariants.md` §5 holds the curve.
 
 ## 4. Logged and true
 
@@ -109,12 +109,17 @@ the cache does not store them; anything measured against physiology reads those.
 
 ## 5. Rejection
 
-Rail rejection and hypoglycaemia oversampling read the **context** alone.
+Rail rejection and hypoglycaemia oversampling read the **context** alone. A
+context is rejected when `bg_observed` touches `--rail-low`, or stays at or above
+`--rail-high` for `--rail-pin-min` minutes (60 by default); a brief spike to the
+ceiling is kept.
 
-A row is also re-drawn when `bg_observed` in any of its four tails dips below
-`--tail-reject-below`: 10 mg/dL by default, 0 to disable. The cut keeps tails off
-the 1 mg/dL clamp at the price of a dose-conditioned target: for a given bolus,
-the kept tails fall less than the simulator's.
+When `bg_observed` in any of the four tails dips below `--tail-reject-below`
+(10 mg/dL by default, 0 to disable), the context is kept and the boundary dose is
+re-drawn, up to `TAIL_DOSE_REDRAWS` times, each from a stream keyed on the row
+seed and the re-draw's index; only if none clears the floor is the row re-drawn.
+The cut keeps tails off the 1 mg/dL clamp at the price of a dose-conditioned
+target: for a given bolus, the kept tails fall less than the simulator's.
 
 ## 6. On disk
 
@@ -124,7 +129,7 @@ them:
 | path | shape | contents |
 | --- | --- | --- |
 | `tail_<channel>.b2nd` | `(pool_size, 4, 24)` | a per-step channel over the four arms |
-| `tail_dose_<event_channel>.b2nd` | `(pool_size, 4)` | the boundary point dose, under `--events`; `0` where the arm has no such dose |
+| `tail_dose_<event_channel>.b2nd` | `(pool_size, 4)` | the point dose at tail step 0, under `--events`: the arm's boundary dose, `0` where the arm has none; a pump row's `basal_u` is its own slot delivery, the same in every arm |
 | `skills.npy` | `(pool_size, 4)` float32 | the patient skills, written like `icr.npy` |
 | `modality.npy` | `(pool_size,)` int8 | the patient's therapy: `0` MDI, `1` sensor-augmented pump, `2` automated insulin delivery |
 

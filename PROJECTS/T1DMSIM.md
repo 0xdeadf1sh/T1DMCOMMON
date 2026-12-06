@@ -59,8 +59,8 @@ drawn from a population fitted to its 10 adults, with insulin potency scaled 1.8
 to match MetaboNet daily bolus units, and their therapy settings
 scatter around the ones derived from their own parameters. The model has no
 glucagon counter-regulation. Seeds 1000–1011 over 168 h each, after a 48 h
-warm-up, put `bg_observed` at a 139.7 mg/dL mean, SD 48.5, 4.8% below 70 mg/dL,
-0.7% below 54, 75.2% in 70–180 and 0.0% at the 400 ceiling. Exported BG is clamped
+warm-up, put `bg_observed` at a 142.5 mg/dL mean, SD 49.6, 4.3% below 70 mg/dL,
+0.6% below 54, 74.5% in 70–180 and 0.06% at the 400 ceiling. Exported BG is clamped
 to [`BG_CLAMP_MIN`, `BG_CLAMP_MAX`] = [1, 400] mg/dL; the model state is not.
 
 The reactive behaviour constants (rescue, correction, CGM-check, urgent-low alarm,
@@ -71,9 +71,9 @@ exceeds 2 h.
 
 An undosed tail can fall far: behaviour is off, so no rescue fires, and nothing in
 the model counters a low. No test pins the undosed tail's floor or the hypo rescue
-refractories. A boundary bolus can drive a tail to the clamp; the cache re-draws any
-row whose tail dips below `--tail-reject-below` (`../SPEC/cache.md` §5), so at the
-default no stored tail touches the clamp.
+refractories. A boundary bolus can drive a tail to the clamp; the cache re-draws the
+dose of any row whose tail dips below `--tail-reject-below` (`../SPEC/cache.md` §5),
+so at the default no stored tail touches the clamp.
 
 ## The exported record is the patient's log
 
