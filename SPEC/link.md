@@ -1,6 +1,6 @@
-# Watch link
+# Link
 
-*Binds: `T1DMDROID` (central) → `T1DMKDE`, `T1DMAUTO` and any watch firmware (peripherals).*
+*Binds: `T1DMDROID` (central) → `T1DMKDE`, `T1DMAUTO` and any other BLE receiver (peripherals).*
 
 A BLE GATT link on which the phone pushes sealed records to paired peripherals.
 Data flows phone → peripheral only. Multi-byte integers are little-endian unless
@@ -13,7 +13,7 @@ grid (`invariants.md` §1).
 | --- | --- |
 | Role | peripheral; the phone is the central |
 | `device_id` | 8 random bytes, minted once per peripheral, stable across pairings |
-| Advertised name | `T1DM-Watch-` + the first four `device_id` bytes as lowercase hex, in the advertising data |
+| Advertised name | `T1DM-Link-` + the first four `device_id` bytes as lowercase hex, in the advertising data |
 
 The phone holds any number of pairings, one per `device_id`, and one link per
 pairing. Pairing connects to an advertiser carrying the name prefix and no name
@@ -96,6 +96,9 @@ A sends with `k_A2B` and receives with `k_B2A`; B the reverse.
 | `INFO_B2A` | `t1dm-watch key B->A v1` |
 | `INFO_RATCHET` | `t1dm-watch ratchet v1` |
 | `SAS_INFO` | `t1dm-watch sas v1` |
+
+These labels predate the link's present name and are fixed: changing one changes every key and
+SAS, and is a new suite.
 
 ### 4.3 SAS
 
@@ -328,7 +331,7 @@ Peripheral → central on CONTROL, `[u8 type][u8 proto][body]`.
 ## 8. Constants and golden vectors
 
 `RECORD_MAX = 215`, MTU 247, `NONCE_WINDOW = 64`, frame version `0x01`, proto
-`0x01`, name prefix `T1DM-Watch`.
+`0x01`, name prefix `T1DM-Link`.
 
 X25519, RFC 7748 §5.2:
 
@@ -379,4 +382,4 @@ frame      = 01 00000000 0000000000000000
              142a05b0d197782e62c52722ca05bfcd79d79a2428685774eba1acecf5297964d17e
 ```
 
-Record encodings are pinned by `T1DMDROID/crates/t1dm-watch/testdata/records_golden.json`.
+Record encodings are pinned by `T1DMDROID/crates/t1dm-link/testdata/records_golden.json`.

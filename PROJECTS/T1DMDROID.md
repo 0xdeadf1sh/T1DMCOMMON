@@ -1,7 +1,7 @@
 # T1DMDROID — working knowledge
 
 The Android app: reads the CGM, runs forecasting on device, owns the patient's
-data, pushes to paired BLE peripherals over the watch link, and can mirror a
+data, pushes to paired BLE peripherals over the link, and can mirror a
 subset outward — see *Outbound destinations*.
 
 Kotlin + Compose, multi-module Gradle, with a Rust core (`crates/t1dm-core`) over
@@ -171,7 +171,7 @@ user asks for a fit from the Models drill-down. That fit is
 matured `(forecast, realized)` windows at the model's own horizon, stored per
 model id, and reaching three fans that are drawn and nothing that classifies:
 the BG panel's forecast overlay, the hindsight sweep beside it, and the forecast
-record pushed to watch peripherals (`../SPEC/watch.md` §5.5). All three, or a raw
+record pushed to link peripherals (`../SPEC/link.md` §5.5). All three, or a raw
 fan would state a second and narrower uncertainty beside a calibrated one. The sweep
 applies it in-sample to the rows the delta was fitted on, which §8.4's
 exchangeability argument does not cover — accepted, because nothing the sweep
@@ -213,7 +213,7 @@ skips it so the transformer path never sees it. `ZooController` parses every zoo
 descriptor, loads the selected one alone, runs it each forecast tick from
 `fitBgSeries` and `ChannelBuilder.rawDoseSlots`, and publishes its own predictions flow. A zoo model may be selected: `InferenceController.onZoo`
 then puts its forecast first in `InferenceState.predictions` and persists it, so the
-graph, glance, watch and predicted-excursion alarms follow it. `authorityModelInfo`
+graph, glance, link and predicted-excursion alarms follow it. `authorityModelInfo`
 stays null, so the dose advisor and the sensitivity probe withhold; no adapter or band
 fit takes it. The bg window fill and the fan are in the Rust
 core (`zoo.rs`), pinned to `T1DMAI`'s `zoo.golden` vectors.
@@ -438,28 +438,28 @@ changed since it last worked, and inspect the resolved dependency graph for
 transitive version bumps before touching build flags. A version pin that restores
 the known-good state beats switching off an optimization the author wants on.
 
-## Watch link
+## Link
 
-Optional; the app is fully functional without it. `../SPEC/watch.md` is the
+Optional; the app is fully functional without it. `../SPEC/link.md` is the
 contract. The phone is the central and holds any number of pairings, one link
-each; the ESP32 watch is not built, and `T1DMKDE` is the peripheral in use.
+each; no ESP32 peripheral is built, and `T1DMKDE` is the peripheral in use.
 `T1DMAUTO` is a second peripheral, not yet run on its head unit.
 
 The session crypto and every frame and record codec are the Rust crate
-`crates/t1dm-watch`, which `T1DMKDE` and `T1DMAUTO` build from this checkout by path;
-`crates/t1dm-core/src/watch.rs` is only its uniffi face, and `:watch` reaches it
-through the `WatchCodec` port. The GATT UUIDs in `WatchGatt` are the one second
-copy, pinned to the crate's `records_golden.json` by `WatchGattGoldenTest`.
+`crates/t1dm-link`, which `T1DMKDE` and `T1DMAUTO` build from this checkout by path;
+`crates/t1dm-core/src/link.rs` is only its uniffi face, and `:link` reaches it
+through the `LinkCodec` port. The GATT UUIDs in `LinkGatt` are the one second
+copy, pinned to the crate's `records_golden.json` by `LinkGattGoldenTest`.
 
 ERR_EPOCH, ERR_AUTH and a STATUS epoch mismatch never touch keys: the link shows
 the pairing refused and retries at the backoff ceiling. A rotation handshakes on a
 separate session and keeps the live keys until the peripheral confirms.
 
-Pairing runs from the Security panel, or on debug builds from the `WATCH_*`
-broadcasts (`docs/WATCH_BLE.md`). A reconnect tries the cached address first, a direct
+Pairing runs from the Security panel, or on debug builds from the `LINK_*`
+broadcasts (`docs/LINK_BLE.md`). A reconnect tries the cached address first, a direct
 connect that needs no scan; the scan by name, which the screen-lock suspension
 above stops, is the fallback. A live link reads RSSI and STATUS every 15 s; a
-failed STATUS read tears the link down and reconnects it (`../SPEC/watch.md` §7). Pairings made before multi-device support named no
+failed STATUS read tears the link down and reconnects it (`../SPEC/link.md` §7). Pairings made before multi-device support named no
 device and are dropped on first start: re-pair.
 
 ## Working with the author on this project

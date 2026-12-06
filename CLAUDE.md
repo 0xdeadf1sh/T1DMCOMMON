@@ -26,7 +26,7 @@ Before doing anything in a project, read, in this order:
 | --- | --- | --- | --- |
 | `../T1DMSIM` | yes | — | `math.md` |
 | `../T1DMAI` | yes | — | `INFERENCE.md` → `SPEC/inference.md` |
-| `../T1DMDROID` | yes | `android-device-testing`, `publish-audit`, `terse-ui-text` | `CGM.md`; `INFERENCE.md` → `SPEC/inference.md`; `WATCH_BLE.md` → `SPEC/watch.md` |
+| `../T1DMDROID` | yes | `android-device-testing`, `publish-audit`, `terse-ui-text` | `CGM.md`; `INFERENCE.md` → `SPEC/inference.md`; `LINK_BLE.md` → `SPEC/link.md` |
 | `../T1DMKDE` | yes | `kde-apply` | — |
 | `../T1DMAUTO` | yes | — | — |
 
@@ -76,8 +76,8 @@ Three are **active** — running software that holds a patient's live record:
 | Repository | Role | Language |
 | --- | --- | --- |
 | `T1DMDROID` | The Android app. Reads the CGM, runs inference on device, owns the patient's data. | Kotlin + Rust |
-| `T1DMKDE` | A Plasma wallpaper, a panel widget, and their BLE daemon. Shows what the phone pushes over the watch link. | Rust + QML |
-| `T1DMAUTO` | An Android app for a car head unit. Shows the reading, 6 h of history and the forecast the phone pushes over the watch link. | Kotlin + Rust |
+| `T1DMKDE` | A Plasma wallpaper, a panel widget, and their BLE daemon. Shows what the phone pushes over the link. | Rust + QML |
+| `T1DMAUTO` | An Android app for a car head unit. Shows the reading, 6 h of history and the forecast the phone pushes over the link. | Kotlin + Rust |
 
 Two are **passive** — offline tooling, run by hand, not part of any running
 system:
@@ -107,7 +107,7 @@ restate it, re-derive it, or re-hardcode it. If you find an existing duplicate,
 report it rather than adding a third.
 
 **Specifications are single-copy, and that is checked.** `SPEC/invariants.md`,
-`SPEC/inference.md`, `SPEC/cache.md`, `SPEC/watch.md` and `SPEC/zoo.md` exist here
+`SPEC/inference.md`, `SPEC/cache.md`, `SPEC/link.md` and `SPEC/zoo.md` exist here
 and nowhere else. A project
 that needs one keeps a **stub** at the path its readers expect, naming this
 document, pointing at the sibling checkout, and carrying only what is local to
@@ -162,7 +162,7 @@ Changing any of these in one repository obliges you to check its counterparts:
 | The model descriptor format, graph cut, decode | `SPEC/inference.md` | `T1DMAI` → `T1DMDROID` |
 | The pretraining cache: row geometry, tail arms, doses, meta keys | `SPEC/cache.md` | `T1DMSIM` → `T1DMAI` |
 | The conformal band correction — its apply AND its fit | `SPEC/inference.md` §8.4 | `T1DMAI` ↔ `T1DMDROID` |
-| The watch link: pairing, session crypto, record layouts | `SPEC/watch.md` | `T1DMDROID` → `T1DMKDE`, `T1DMAUTO` |
+| The link: pairing, session crypto, record layouts | `SPEC/link.md` | `T1DMDROID` → `T1DMKDE`, `T1DMAUTO` |
 | The zoo descriptor, window inputs, conformal band offsets | `SPEC/zoo.md` | `T1DMAI` → `T1DMDROID` |
 
 Anything on that list is a cross-repository change. Read

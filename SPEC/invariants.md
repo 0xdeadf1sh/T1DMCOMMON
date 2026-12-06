@@ -10,7 +10,7 @@ active/passive distinction that governs how strongly.
 Three companion specifications apply these definitions to a particular seam and
 are equally normative: `inference.md`, the model contract between the trainer and
 the app; `cache.md`, the pretraining-cache contract between the simulator and the
-trainer; and `watch.md`, the link from the app to its BLE peripherals. All four
+trainer; and `link.md`, the link from the app to its BLE peripherals. All four
 are single-copy — see `../scripts/check-no-copies.sh`.
 
 ---

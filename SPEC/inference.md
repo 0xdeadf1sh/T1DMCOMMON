@@ -799,7 +799,7 @@ export path ships none. Off device, `T1DMAI/conformal.py` fits and applies one
 delta and `T1DMAI/mondrian.py` bins it into a stack. On device, `T1DMDROID` fits a
 **marginal** per-patient delta from the patient's own matured forecasts — one
 `(step, τ)` correction, no region axis — and applies it only to fans that are
-drawn: its own, and the forecast record it pushes to peripherals (`watch.md` §5.5,
+drawn: its own, and the forecast record it pushes to peripherals (`link.md` §5.5,
 flagged `CALIBRATED`). The raw fan is what the alarm engine, the dose calculator,
 the accuracy suite and the `prediction` table all carry. Both implementations are bound by the
 order-statistic rule above, and because both publish τ.05–.95 coverage under one

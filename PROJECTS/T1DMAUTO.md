@@ -2,8 +2,8 @@
 
 An Android app for a car head unit (Android 10, 2 GB RAM): the reading, its arrow,
 6 h of history, the 2 h forecast, the phone's status and its forecast message, in a
-light or dark theme. A Rust core behind JNI is a peripheral on the watch link
-(`../SPEC/watch.md`) that sets `EXTENDED`; Kotlin runs the GATT server, the
+light or dark theme. A Rust core behind JNI is a peripheral on the link
+(`../SPEC/link.md`) that sets `EXTENDED`; Kotlin runs the GATT server, the
 advertiser and one `Canvas` view. No AndroidX. MIT.
 
 Active: it displays a patient's live record. It never alarms; the core drops the
@@ -12,7 +12,7 @@ shown as text, as sent.
 
 ## Seams
 
-- `core/` depends on `../T1DMDROID/crates/t1dm-watch` by path. GATT UUIDs reach
+- `core/` depends on `../T1DMDROID/crates/t1dm-link` by path. GATT UUIDs reach
   Kotlin from the crate through JNI.
 - `core/src/link.rs`, `model.rs` and `store.rs` are ports of T1DMKDE
   `daemon/src/`: the peripheral state machine, the stale rule
@@ -20,7 +20,7 @@ shown as text, as sent.
   other.
 - The phone matches peripherals by advertised name, and Android advertises the
   adapter's name, so the app renames the head unit's Bluetooth adapter to
-  `T1DM-Watch-xxxxxxxx`.
+  `T1DM-Link-xxxxxxxx`.
 - The zone colours are the app's own, one palette per theme; the phone's display
   record supplies only thresholds, Y range and stale limit.
 - The boot receiver starts the link only once the app has run live, so a device

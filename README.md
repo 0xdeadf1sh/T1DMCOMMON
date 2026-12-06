@@ -1,15 +1,15 @@
 # T1DMCOMMON
 
 Shared specifications and working rules for the T1DM suite — five repositories
-that between them implement one physiology, one model contract and one watch link.
+that between them implement one physiology, one model contract and one link.
 
 | Repository | Role |
 | --- | --- |
 | [T1DMSIM](https://github.com/0xdeadf1sh/T1DMSIM) | Behavioural simulator; generates the synthetic traces the model pretrains on |
 | [T1DMAI](https://github.com/0xdeadf1sh/T1DMAI) | Training and ExecuTorch export; produces the model artifact and its descriptor |
 | [T1DMDROID](https://github.com/0xdeadf1sh/T1DMDROID) | The Android app; reads the CGM, runs inference on device, owns the patient's data |
-| [T1DMKDE](https://github.com/0xdeadf1sh/T1DMKDE) | A KDE Plasma wallpaper and panel widget showing what the phone pushes over the watch link |
-| T1DMAUTO | An Android app for a car head unit showing the reading, 6 h of history and the forecast the phone pushes over the watch link |
+| [T1DMKDE](https://github.com/0xdeadf1sh/T1DMKDE) | A KDE Plasma wallpaper and panel widget showing what the phone pushes over the link |
+| T1DMAUTO | An Android app for a car head unit showing the reading, 6 h of history and the forecast the phone pushes over the link |
 
 > [!CAUTION]
 > **Research and educational use only.** The T1DM projects are personal research
@@ -23,7 +23,7 @@ that between them implement one physiology, one model contract and one watch lin
 Some facts are needed in more than one repository: the five-minute grid, the
 physiologic units, the Kovatchev risk transform, the curve mathematics, the
 forecast layout, the model contract the app decodes against, the shape of the
-cache the model pretrains on, and the watch link the phone pushes over. Each is
+cache the model pretrains on, and the link the phone pushes over. Each is
 written down once, here. A project that
 needs one keeps a stub at the path its readers expect, pointing back.
 
@@ -42,7 +42,7 @@ SPEC/
   invariants.md    the grid, units, risk spaces, curve semantics, forecast layout
   inference.md     the model contract: checkpoint, graph, decode, constants
   cache.md         the pretraining cache: row geometry, tails, arrays, meta
-  watch.md         the watch link: pairing, session crypto, record layouts
+  link.md         the link: pairing, session crypto, record layouts
 scripts/
   check-no-copies.sh   fails when a specification has been copied into a project
 PROJECTS/

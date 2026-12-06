@@ -38,7 +38,7 @@ What the model sees is the patient's record, not the physiology
 the kept tails fall less than the simulator's
 geometry is in the cache, not in a constant the reader holds
 EOF
-cat >"$PATDIR/watch" <<'EOF'
+cat >"$PATDIR/link" <<'EOF'
 minted once per peripheral, stable across pairings
 only after its own user confirms; the keys go live on that
 that no central drives; a peripheral does not implement it
@@ -81,7 +81,7 @@ printf 'Checking %s\n\n' "${TARGETS[*]}"
 check_spec 'SPEC/inference.md'  "$PATDIR/inference"
 check_spec 'SPEC/invariants.md' "$PATDIR/invariants"
 check_spec 'SPEC/cache.md'      "$PATDIR/cache"
-check_spec 'SPEC/watch.md'      "$PATDIR/watch"
+check_spec 'SPEC/link.md'      "$PATDIR/link"
 check_spec 'SPEC/zoo.md'        "$PATDIR/zoo"
 
 if [ $fail -ne 0 ]; then

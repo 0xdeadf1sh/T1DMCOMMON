@@ -53,10 +53,10 @@ Current at the time of writing — verify against the project:
   on the dose calculator) and `cargo test -p t1dm-core` (bit-for-bit core
   vectors); no CI fires. Its `CLAUDE.md` adds a standing rule: build **both**
   branches, and install the release build on the phone when one is attached.
-- **`T1DMKDE`** — builds against `../T1DMDROID/crates/t1dm-watch`; after any QML
+- **`T1DMKDE`** — builds against `../T1DMDROID/crates/t1dm-link`; after any QML
   change, the offscreen render check in its `CLAUDE.md`. Never commit a snapshot
   or a render made from real data.
-- **`T1DMAUTO`** — builds against `../T1DMDROID/crates/t1dm-watch`; after any
+- **`T1DMAUTO`** — builds against `../T1DMDROID/crates/t1dm-link`; after any
   drawing change, `tools/render.sh` on the phone, sample mode only. Live mode
   renames the device's Bluetooth adapter, so it runs only on the head unit.
 
