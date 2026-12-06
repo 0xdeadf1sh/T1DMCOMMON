@@ -1,6 +1,6 @@
 # Link
 
-*Binds: `T1DMDROID` (central) → `T1DMKDE`, `T1DMAUTO` and any other BLE receiver (peripherals).*
+*Binds: `T1DMDROID` (central) → `T1DMKDE` and any other BLE receiver (peripherals).*
 
 A BLE GATT link on which the phone pushes sealed records to paired peripherals.
 Data flows phone → peripheral only. Multi-byte integers are little-endian unless

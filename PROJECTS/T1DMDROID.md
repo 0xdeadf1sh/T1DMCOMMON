@@ -443,10 +443,9 @@ the known-good state beats switching off an optimization the author wants on.
 Optional; the app is fully functional without it. `../SPEC/link.md` is the
 contract. The phone is the central and holds any number of pairings, one link
 each; no ESP32 peripheral is built, and `T1DMKDE` is the peripheral in use.
-`T1DMAUTO` is a second peripheral, not yet run on its head unit.
 
 The session crypto and every frame and record codec are the Rust crate
-`crates/t1dm-link`, which `T1DMKDE` and `T1DMAUTO` build from this checkout by path;
+`crates/t1dm-link`, which `T1DMKDE` builds from this checkout by path;
 `crates/t1dm-core/src/link.rs` is only its uniffi face, and `:link` reaches it
 through the `LinkCodec` port. The GATT UUIDs in `LinkGatt` are the one second
 copy, pinned to the crate's `records_golden.json` by `LinkGattGoldenTest`.
