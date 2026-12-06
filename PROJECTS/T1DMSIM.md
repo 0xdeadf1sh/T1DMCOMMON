@@ -59,8 +59,9 @@ drawn from a population fitted to its 10 adults, with insulin potency scaled 1.8
 to match MetaboNet daily bolus units, and their therapy settings
 scatter around the ones derived from their own parameters. The model has no
 glucagon counter-regulation. Seeds 1000–1011 over 168 h each, after a 48 h
-warm-up, put `bg_observed` at a 142.5 mg/dL mean, SD 49.6, 4.3% below 70 mg/dL,
-0.6% below 54, 74.5% in 70–180 and 0.06% at the 400 ceiling. Exported BG is clamped
+warm-up, put `bg_observed` at a 139.9 mg/dL mean, SD 48.9, 4.4% below 70 mg/dL,
+0.6% below 54, 75.7% in 70–180 and 0.06% at the 400 ceiling. An MDI patient starts
+with its long-acting stack already on board, so the context opens at steady state. Exported BG is clamped
 to [`BG_CLAMP_MIN`, `BG_CLAMP_MAX`] = [1, 400] mg/dL; the model state is not.
 
 The reactive behaviour constants (rescue, correction, CGM-check, urgent-low alarm,
@@ -98,7 +99,7 @@ report needs the three real datasets, which are not on this machine.
 the section renders when a baseline is present, is omitted when it is not, and
 that an oversampled pool shifts against an unbiased one built in the same run.
 
-`main` and `omar` point at the same commit. The September refit onto the one real
+Work lands on `main`; `omar` trails it. The September refit onto the one real
 CGM record (`2f6c966`) is on neither branch.
 
 Analysis code deserves the same scrutiny as the thing it analyses: an audit of

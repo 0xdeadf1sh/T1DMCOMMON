@@ -95,9 +95,11 @@ What the model sees is the patient's record, not the physiology:
 - **Carbohydrate** is the guessed grams and guessed GI that `_logged_carb`
   produces. The guess is drawn once per row and shared by arms 2 and 3.
 - **Insulin** is the dose the patient injected, before the site-quality factor.
-  Delivered is `intended · _site_quality(lifestyle_consistency)`, that factor is
-  drawn once per row and shared by arms 1 and 3, and the logged curve and the
-  event both carry the **intended** dose.
+  Delivered is `intended · site factor`, the factor is fixed once per row and
+  shared by arms 1 and 3, and the logged curve and the event both carry the
+  **intended** dose. On MDI the factor is `_site_quality(lifestyle_consistency)`;
+  on a pump it is the pump's current infusion-site quality, the one its context
+  boluses absorb through.
 
 Both draws land on a throwaway deep copy of the boundary simulator. `_site_quality`
 and `_logged_carb` spend the simulator's own `rng` and `_log_rng`, and spending them
@@ -118,6 +120,8 @@ When `bg_observed` in any of the four tails dips below `--tail-reject-below`
 (10 mg/dL by default, 0 to disable), the context is kept and the boundary dose is
 re-drawn, up to `TAIL_DOSE_REDRAWS` times, each from a stream keyed on the row
 seed and the re-draw's index; only if none clears the floor is the row re-drawn.
+When arm 0 itself dips below the floor no dose can lift it, and the row is
+re-drawn without re-drawing the dose.
 The cut keeps tails off the 1 mg/dL clamp at the price of a dose-conditioned
 target: for a given bolus, the kept tails fall less than the simulator's.
 
