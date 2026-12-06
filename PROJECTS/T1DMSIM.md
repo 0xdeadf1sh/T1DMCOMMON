@@ -53,10 +53,6 @@ Behaviour constants tagged `[FIT]` in `simulator.py` are fitted by
 `diff/fit_behaviour.py` to the MetaboNet quantiles in `diff/behaviour_targets.json`
 and the literature priors in `diff/behaviour_priors.json`.
 
-`main-old`, and `origin/main` until it is force-pushed, carry another policy: bolus
-count, time and dose drawn independent of meals, and a correction bolus gated on
-`HYPER_CORRECTION_PROBABILITY`. A claim about dosing names its branch.
-
 Blood glucose is the UVA/Padova model (`padova.py`), a numba port of simglucose's
 2008 model that matches it within 0.21 mg/dL on its 30 patients. Patients are
 drawn from a population fitted to its 10 adults, with insulin potency scaled 1.8×
@@ -89,10 +85,8 @@ logged, logs the carb count its bolus is dosed from; some bolused meals and many
 unbolused carbs are not logged at all. Blood glucose runs on the `*_true` keys, which the
 cache does not store. `../SPEC/cache.md` §4 is the rule.
 
-`main` has both splits. `main-old` predates both and exports true carbohydrate and
-true insulin under those names. `old-sim` has the carbohydrate split and not the
-insulin one, so its `total_insulin` is the delivered dose. Nothing about a row's
-shape says which branch built it.
+A cache built before these splits exports true carbohydrate and insulin under the
+same names, and nothing about a row's shape says which build made it.
 
 ## Comparison baseline
 
@@ -104,8 +98,8 @@ report needs the three real datasets, which are not on this machine.
 the section renders when a baseline is present, is omitted when it is not, and
 that an oversampled pool shifts against an unbiased one built in the same run.
 
-`main` does not carry the refit onto the one real CGM record; it lives on `omar`
-alone (`2f6c966`). A figure quoted from those reports describes neither branch.
+`main` and `omar` point at the same commit. The September refit onto the one real
+CGM record (`2f6c966`) is on neither branch.
 
 Analysis code deserves the same scrutiny as the thing it analyses: an audit of
 the comparison tooling once fixed fifteen defects in it.
