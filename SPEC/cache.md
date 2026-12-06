@@ -162,6 +162,7 @@ multiplier dividing its insulin action.
 | --- | --- |
 | `cache_format` | `blosc2-ndarray-v5` |
 | `modality_mdi_fraction` | the share of patients drawn on MDI |
+| `pump_aid_fraction` | the share of pump patients drawn on automated delivery |
 | `n_timesteps` | `2016`, the context alone |
 | `context_steps` | `2016` |
 | `tail_steps` | `24` |
