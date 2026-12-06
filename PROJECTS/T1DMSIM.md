@@ -94,13 +94,12 @@ true insulin under those names. `old-sim` has the carbohydrate split and not the
 insulin one, so its `total_insulin` is the delivered dose. Nothing about a row's
 shape says which branch built it.
 
-## Stale artefacts on disk
+## Comparison baseline
 
-`diff/README.md` and `diff/stats.json` describe a different simulator.
-Regenerating them needs the three real datasets, which are not on this machine.
-The comparison mechanism stays and still reads `diff/stats.json`.
-Its `datasets.Sim` mean of 162.9 mg/dL is an older simulator's, so the gap
-`DATASET.md` reports is measured against that.
+`diff/stats.json` holds only the current simulator's distribution, written by
+`diff/build_report.py --baseline-only` (100 seeds × 70 days); a cache's
+`DATASET.md` measures the pool against it. No cohort report is committed: the full
+report needs the three real datasets, which are not on this machine.
 `tests/test_hypo_oversample.py` pins no number against that baseline: it asserts
 the section renders when a baseline is present, is omitted when it is not, and
 that an oversampled pool shifts against an unbiased one built in the same run.
