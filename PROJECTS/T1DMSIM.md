@@ -46,7 +46,8 @@ patient's pen or pump step.
 A patient is on MDI with probability `MODALITY_MDI_FRACTION`, otherwise on a pump;
 a pump runs the AID controller with probability `PUMP_AID_FRACTION`, otherwise it
 is sensor-augmented. A pump delivers its basal profile per slot, scaled by the
-AID controller or a low suspend; AID also autoboluses above its threshold.
+AID controller or a low suspend; an `AID_AUTOBOLUS_USER_FRACTION` of AID controllers
+also autobolus above their threshold.
 
 Behaviour constants tagged `[FIT]` in `simulator.py` are fitted by
 `diff/fit_behaviour.py` to the MetaboNet quantiles in `diff/behaviour_targets.json`
