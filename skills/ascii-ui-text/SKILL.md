@@ -41,6 +41,13 @@ The trend glyphs are Unicode, because ASCII stand-ins (`^^ / -> \ vv`) do not re
 - The set is defined once, in T1DMDROID `BgFormat.arrow`. Call it; do not redraw the arrow.
 - A watch-link consumer (T1DMKDE, T1DMAUTO) draws the same set from the trend enum it receives.
 
+## Exception: letters of a translation
+
+A translated string resource (`values-<lang>/strings.xml`) may use the letters of its language:
+`ä ö ü ß` (de), `é è ê ë à â î ï ô û ù ç œ æ` with their capitals (fr), `ç ğ ı İ ş ö ü` with their
+capitals (tr), and the language's own name in the language picker. Punctuation, symbols and
+spacing stay ASCII, as in the table above. Kotlin literals and the default `values/` stay ASCII.
+
 Nothing else is exempt. A new exception is an edit to this file.
 
 ## Check
