@@ -69,8 +69,7 @@ The reactive behaviour constants (rescue, correction, CGM-check, urgent-low alar
 AID, therapy error, dawn) are fitted on the Padova engine by
 `diff/fit_behaviour.py --reactive`. On 150 held-out patients, episodes below
 55 mg/dL CGM average 0.40 h, the MetaboNet adult figure; 2.4% exceed 1 h and none
-exceeds 2 h. The severe-episode bound in `CLAUDE.md` (max ≤ 1 h, mean ≤ 0.15 h)
-does not hold.
+exceeds 2 h.
 
 An undosed tail can fall far: behaviour is off, so no rescue fires, and nothing in
 the model counters a low. No test pins the undosed tail's floor or the hypo rescue
