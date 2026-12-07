@@ -296,7 +296,16 @@ one `measurement` table. It binds nothing but `T1DMDROID`:
 - Record and display only: no reference range, judgement label or advice, and no
   path into dosing, alarms or inference.
 - Local only: never bridged to Nightscout or the link. The backup archive
-  carries it.
+  carries it, merged on each row's `clientId`; a delete writes an
+  `event_tombstone` of kind `measurement` that a restore honours.
+
+Medications sit beside it in `medication` and `medication_intake`: a list, a
+taken-or-skipped log and reminders, under the same limits and the same archive
+discipline. `MedicationReminders` arms one exact alarm for the earliest due slot
+and re-arms on process start, `TIME_SET` and `TIMEZONE_CHANGED`; a revoked
+exact-alarm grant falls back to an inexact alarm. Reminders use their own channel
+`t1dm.meds.reminder` and receiver, and share nothing with the glucose alarms: no
+alarm sound, no DND bypass, no full-screen intent.
 
 MediaPipe's `tasks-core` bundles Google's datatransport, which would upload usage
 statistics on every face scan. The manifest removes its backend discovery service
