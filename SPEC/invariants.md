@@ -72,7 +72,10 @@ in `crates/t1dm-core/src/stats.rs`: every day-keyed reduction there — the week
 × hour grid, the AGP ribbon, the six-hour diurnal buckets, MODD, ADRR and the
 day-to-day SD — is keyed on **local** time, resolved per sample from that
 sample's own `tz_offset`. CONGA needs no boundary: it compares readings a fixed
-lag apart, so a constant offset cancels.
+lag apart, so a constant offset cancels. Its Correlation tab reduces by day in
+Kotlin (`feature/stats/.../Correlation.kt`), also on **local** days by each row's
+own `tz_offset`; a sleep row counts on the day it ends, and a medication slot on
+its wall-clock day in the phone's zone.
 
 ## 3. Units and sign conventions
 
