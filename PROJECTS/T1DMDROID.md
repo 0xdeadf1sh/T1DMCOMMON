@@ -301,11 +301,21 @@ one `measurement` table. It binds nothing but `T1DMDROID`:
 
 Medications sit beside it in `medication` and `medication_intake`: a list, a
 taken-or-skipped log and reminders, under the same limits and the same archive
-discipline. `MedicationReminders` arms one exact alarm for the earliest due slot
+discipline (tombstone kinds `medication` and `medication_intake`). `MedicationReminders` arms one exact alarm for the earliest due slot
 and re-arms on process start, `TIME_SET` and `TIMEZONE_CHANGED`; a revoked
 exact-alarm grant falls back to an inexact alarm. Reminders use their own channel
 `t1dm.meds.reminder` and receiver, and share nothing with the glucose alarms: no
 alarm sound, no DND bypass, no full-screen intent.
+
+A logged meal and a food may also carry protein, fat and energy. They are a
+record only: carbohydrate and GI stay the sole meal inputs to the appearance
+curve, the calculators, the forecast and the Nightscout bridge, and
+`MealMacrosChannelTest` and `NightscoutMappersTest` pin that.
+
+Trackers (`Settings → Trackers`) switch each of these on or off for display; a
+tracker switched off keeps its rows. Steps are recorded only while Record steps
+(`privacy.record_steps`) is on; off is the same state as a denied
+`ACTIVITY_RECOGNITION` grant.
 
 MediaPipe's `tasks-core` bundles Google's datatransport, which would upload usage
 statistics on every face scan. The manifest removes its backend discovery service
