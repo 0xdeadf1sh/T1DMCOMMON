@@ -276,8 +276,27 @@ switch; **Offline** (`privacy.offline`) stops the first two at once.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
-  without `T1dmApplication`. Keystore-wrapped secrets and the external files are
-  never copied. Offline does not gate it.
+  without `T1dmApplication`. A cloud backup also needs the transport's
+  client-side encryption flag while `privacy.system_backup_e2e` (on by default)
+  is set; a phone-to-phone transfer is exempt from that second switch.
+  Keystore-wrapped secrets and the external files are never copied. Offline does
+  not gate it.
+
+## The measurement store
+
+Manual health logs — weight, blood pressure, pulse, sleep, temperature, SpO₂,
+ketone, labs, caffeine, alcohol — and the camera's pulse and respiration live in
+one `measurement` table. It binds nothing but `T1DMDROID`:
+
+- `MeasurementType` in `core/model` is the only definition of each type's key,
+  storage unit, display conversions and input range. Nothing else may restate one.
+- `tsMs` is the instant of the measurement and is **not** on the five-minute
+  grid; `SPEC/invariants.md` §1 governs the `sample`, meal and dose series, not
+  this table. `tzOffsetMin` follows §2.
+- Record and display only: no reference range, judgement label or advice, and no
+  path into dosing, alarms or inference.
+- Local only: never bridged to Nightscout or the link. The backup archive
+  carries it.
 
 MediaPipe's `tasks-core` bundles Google's datatransport, which would upload usage
 statistics on every face scan. The manifest removes its backend discovery service
