@@ -314,7 +314,11 @@ curve, the calculators, the forecast and the Nightscout bridge, and
 `MealMacrosChannelTest` and `NightscoutMappersTest` pin that.
 
 Trackers (`Settings → Trackers`) switch each of these on or off for display; a
-tracker switched off keeps its rows. Steps are recorded only while Record steps
+tracker switched off keeps its rows. Every manual tracker is off until switched
+on, and medications are on until switched off; only explicit switches are stored
+(`health.tracker_choices`). Health leaves the navigation while nothing is on.
+The camera's pulse and respiration chart on Stats → Vitals whatever the
+switches say. Steps are recorded only while Record steps
 (`privacy.record_steps`) is on; off is the same state as a denied
 `ACTIVITY_RECOGNITION` grant.
 
