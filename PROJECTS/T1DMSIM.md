@@ -99,8 +99,7 @@ report needs the three real datasets, which are not on this machine.
 the section renders when a baseline is present, is omitted when it is not, and
 that an oversampled pool shifts against an unbiased one built in the same run.
 
-`main` and `omar` point at the same commit. The September refit onto the one real
-CGM record (`2f6c966`) is on neither branch.
+The September refit onto the one real CGM record (`2f6c966`) is not on `main`.
 
 Analysis code deserves the same scrutiny as the thing it analyses: an audit of
 the comparison tooling once fixed fifteen defects in it.
