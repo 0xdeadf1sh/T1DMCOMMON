@@ -256,24 +256,39 @@ vectors.
 
 ## Outbound destinations
 
-Two, and neither is a contract:
+Three, and none is a contract. Settings → Privacy lists them, each with its
+switch; **Offline** (`privacy.offline`) stops the first two at once.
 
 - **The Nightscout bridge** — one way, and only BG, carbohydrate and bolus, to a
   host speaking the Nightscout `/api/v1` subset. It sends whenever the user has
-  configured a URL and a secret and left the switch on. A plain `http://` URL is
-  refused before a byte leaves unless the user opted that one host in
-  (`ns.cleartext_host`); a refused row stays queued.
+  configured a URL and a secret, left the switch on, and Offline is off. A plain
+  `http://` URL is refused before a byte leaves unless the user opted that one
+  host in (`ns.cleartext_host`); a refused row stays queued. **Remove** deletes
+  the secret, the URL and every queued row at once.
   Not a specification: it binds nothing but `T1DMDROID`, and nothing about it
   belongs in `SPEC/`.
 - **OpenStreetMap tile servers** — the exercise review's map fetches basemap
-  tiles directly while a bout is being read. Nothing of the patient's is sent,
-  but the request discloses which tiles are being looked at, and a review of a
-  recorded route is what that is a function of.
+  tiles directly while a bout is being read, when Map tiles
+  (`privacy.map_tiles`) is on and Offline is off; otherwise it draws the track
+  over cached tiles or a plain backdrop and requests nothing. Nothing of the
+  patient's is sent, but the request discloses which tiles are being looked at,
+  and a review of a recorded route is what that is a function of.
+- **Android system backup and device transfer** — only while System backup
+  (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
+  switch from a mirror file in `noBackupFilesDir`, because a full backup runs
+  without `T1dmApplication`. Keystore-wrapped secrets and the external files are
+  never copied. Offline does not gate it.
+
+MediaPipe's `tasks-core` bundles Google's datatransport, which would upload usage
+statistics on every face scan. The manifest removes its backend discovery service
+and both schedulers, so each event is dropped unsent, and
+`TelemetryManifestTest` pins the removal. A MediaPipe upgrade can bring it back:
+re-check the merged manifest.
 
 The bridge rides the durable outbox: one FIFO queue, drained each pass up to a
 request budget, every row age- and size-evictable. A host that is off,
-unreachable, or rejecting its secret backs its rows off; nothing stands the queue
-down. A BG row is due the moment it is written; a treatment waits out the
+unreachable, or rejecting its secret backs its rows off. Offline alone stands the
+queue down: no pass runs, so nothing is sent, backed off or evicted. A BG row is due the moment it is written; a treatment waits out the
 withdrawal window an undo recalls it inside. A backlog is metered rather than
 burst: a third party is owed no flood, and the budget is what meters it.
 
