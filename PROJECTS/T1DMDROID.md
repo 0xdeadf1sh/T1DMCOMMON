@@ -295,8 +295,9 @@ one `measurement` table. It binds nothing but `T1DMDROID`:
   this table. `tzOffsetMin` follows §2.
 - Record and display only: no reference range, judgement label or advice, and no
   path into dosing, alarms or inference.
-- Local only: never bridged to Nightscout or the link. The backup archive
-  carries it, merged on each row's `clientId`; a delete writes an
+- Local only: never bridged to Nightscout or the link. It leaves the phone only
+  in a file the user picks: the CSV/JSON export and the health report PDF, both
+  user-started. The backup archive carries it, merged on each row's `clientId`; a delete writes an
   `event_tombstone` of kind `measurement` that a restore honours.
 
 Medications sit beside it in `medication` and `medication_intake`: a list, a
