@@ -744,7 +744,7 @@ nothing.
 distribution; for real-world CGM it must be re-fit per cohort or omitted, and the
 export path ships none. Off device, `T1DMAI/conformal.py` fits and applies one
 delta and `T1DMAI/mondrian.py` bins it into a stack. On device, `T1DMDROID` fits a
-**marginal** per-patient delta from the patient's own matured forecasts — one
+**marginal** per-patient delta from forecasts replayed over the patient's own recent history — one
 `(step, τ)` correction, no region axis — and applies it only to fans that are
 drawn: its own, and the forecast record it pushes to peripherals (`link.md` §5.5,
 flagged `CALIBRATED`). The raw fan is what the alarm engine, the dose calculator,

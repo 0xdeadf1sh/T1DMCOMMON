@@ -152,9 +152,13 @@ enough *measured* context has accrued.
 **The band correction is fitted here, per patient.** No exported descriptor
 carries a `conformal_delta`, so the fan the phone draws is the raw fan until the
 user asks for a fit from the Models drill-down. That fit is
-`../SPEC/inference.md` §8.4's, run in the Rust core over the patient's own
-matured `(forecast, realized)` windows at the model's own horizon, stored per
-model id, and reaching three fans that are drawn and nothing that classifies:
+`../SPEC/inference.md` §8.4's, run in the Rust core over `(forecast, realized)`
+windows at the model's own horizon, stored per model id. The windows are not the
+stored forecasts: the fit replays the authoritative sensor's last fortnight through
+the model as it runs now, by the backtest's rules, on every 16th origin, adding a
+pass midway between until the calibration split reaches its floor. An attached
+adapter replays as it runs live, and the result notes it may be in-sample. The
+correction reaches three fans that are drawn and nothing that classifies:
 the BG panel's forecast overlay, the hindsight sweep beside it, and the forecast
 record pushed to link peripherals (`../SPEC/link.md` §5.5). All three, or a raw
 fan would state a second and narrower uncertainty beside a calibrated one. The sweep
@@ -187,7 +191,7 @@ connected session), meals and doses by `loggedAtMs`. An edit or deletion made
 after the replayed instant shows in the replay. The replayed
 forecasts are paired with their own sensor's realized BG by the stored forecasts'
 rule and scored, pooled across sensors, by the same suite. Nothing is written to
-`prediction`; nothing reaches the band fit,
+`prediction`; nothing reaches the band fit, which runs its own replay,
 the hindsight sweep, an alarm or a dose. An attached adapter scores in-sample on
 the days it was fitted on.
 
