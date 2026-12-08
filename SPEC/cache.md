@@ -21,14 +21,18 @@ One row is one patient on the five-minute grid:
 ```
 48 h warm-up + U{0..287} extra steps    # a random start hour, drawn per row
 2016 steps of context                   # 7 d = 336 patches of 6, behaviour ON
-4 paired tails of 24 steps              # 2 h per arm, behaviour OFF
+4 paired tails of tail_steps            # 96 = 8 h per arm by default, behaviour OFF
 ```
 
-Those three numbers are not free. The context is `MAX_CONTEXT_PATCHES ×
-PATCH_SIZE` and a tail is `PREDICTION_PATCHES × PATCH_SIZE`, both from
-`inference.md` §11, and the offset spans one day on the grid — `288` steps. A
-cache built to any other arithmetic trains a model that cannot consume it, so the
-two documents move together.
+The context and the offset are not free. The context is `MAX_CONTEXT_PATCHES ×
+PATCH_SIZE` from `inference.md` §11, and the offset spans one day on the grid —
+`288` steps. A cache built to other arithmetic trains a model that cannot consume
+it, so the two documents move together.
+
+The tail is a lower bound. A consumer forecasting `PREDICTION_PATCHES` patches
+reads the first `PREDICTION_PATCHES × PATCH_SIZE` steps of each arm, ignores the
+rest, and refuses a cache whose `tail_steps` is shorter. One cache serves every
+horizon up to its own tail.
 
 The extra warm-up offset lands the boundary on a uniform hour of day.
 It moves the warm-up, never the simulator clock.
@@ -38,7 +42,7 @@ The context ends **at the boundary**, so a consumer taking fewer than
 
 At the boundary the simulator is deep-copied once per arm, behaviour is switched
 off in the copy, the arm's dose is injected at tail step 0 — the first step after
-the context — and 24 steps run.
+the context — and `tail_steps` steps run.
 
 ## 2. Behaviour off
 
@@ -123,7 +127,9 @@ on the row seed and the re-draw's index; only if none clears the floor is the ro
 When arm 0 itself dips below the floor no dose can lift it, and the row is
 re-drawn without re-drawing the dose.
 The cut keeps tails off the 1 mg/dL clamp at the price of a dose-conditioned
-target: for a given bolus, the kept tails fall less than the simulator's.
+target: for a given bolus, the kept tails fall less than the simulator's. The
+floor reads the whole stored tail, so a consumer reading a shorter prefix still
+sees rows kept or re-drawn for what happens after it.
 
 ## 6. On disk
 
@@ -132,7 +138,7 @@ them:
 
 | path | shape | contents |
 | --- | --- | --- |
-| `tail_<channel>.b2nd` | `(pool_size, 4, 24)` | a per-step channel over the four arms |
+| `tail_<channel>.b2nd` | `(pool_size, 4, tail_steps)` | a per-step channel over the four arms |
 | `tail_dose_<event_channel>.b2nd` | `(pool_size, 4)` | the point dose at tail step 0, under `--events`: the arm's boundary dose, `0` where the arm has none; a pump row's `basal_u` is its own slot delivery, the same in every arm |
 | `skills.npy` | `(pool_size, 4)` float32 | the patient skills, written like `icr.npy` |
 | `modality.npy` | `(pool_size,)` int8 | the patient's therapy: `0` MDI, `1` sensor-augmented pump, `2` automated insulin delivery |
@@ -165,7 +171,7 @@ multiplier dividing its insulin action.
 | `pump_aid_fraction` | the share of pump patients drawn on automated delivery |
 | `n_timesteps` | `2016`, the context alone |
 | `context_steps` | `2016` |
-| `tail_steps` | `24` |
+| `tail_steps` | the stored tail length, at least the consumer's `PREDICTION_PATCHES × PATCH_SIZE` |
 | `tail_arms` | `["none", "bolus", "carbs", "bolus_carbs"]` |
 | `tail_channels` | the channel names behind the `tail_` arrays |
 | `tail_reject_below` | the §5 tail floor in mg/dL, `0` if off |
@@ -175,6 +181,7 @@ geometry is in the cache, not in a constant the reader holds.
 
 ## 7. Normalisation statistics
 
-Fitted over the context **and all four tails**, in the spaces `inference.md` §6
+Fitted over the context **and all four whole tails** — every stored step, not the
+prefix a consumer reads — in the spaces `inference.md` §6
 fixes — blood glucose in Kovatchev risk space, the sparse channels in `log1p`
 space. The stats file names exactly the channels of the layout it was fitted for.
