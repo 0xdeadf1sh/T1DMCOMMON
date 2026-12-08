@@ -28,23 +28,21 @@ descriptor's statistics key exactly its `inputs.channels`.
 mean in it; `../SPEC/invariants.md` §3 and §5 keep the unit and the disposal
 curve for `T1DMDROID`'s record alone.
 
-**The forecast is one case of a masked-BG objective.** A masked span at the right
-edge of the window is a forecast, one at the left edge a backcast, anything else
-infill. A `bg_masked` bit announces the masked set rather than leaving it
-inferable from position, and each masked patch carries its own one-sided,
-left-preferring anchor in place of one broadcast `last_bg`.
+**The model forecasts, and nothing else.** The horizon is the window's last
+`PREDICTION_PATCHES` patches. A `bg_masked` bit announces it, and any context gap,
+rather than leaving either inferable from position; a gap has no head row. The
+anchor is one value per window, the last step of the last context patch.
 `../SPEC/inference.md` holds the feature map, the patch geometry, the forward
-signature and the head's slot layout.
+signature and the head's row layout.
 
-**The glucose head decodes a continuous step state.** A masked span's nodes are
-its own masked patches plus the visible neighbour on each side, where the span may
-read one under the attention mask, all sited at patch centres. A uniform cubic
-B-spline over those node states gives every 5-minute step its own `D_MODEL`
-vector, and one shared 3-layer MLP maps that vector to the median delta and the
-six spreads; the median is the slot's anchor plus the delta. The head takes no
-position input, and nothing about the spline is stored in the checkpoint. The DILATE
-shape/time term of the loss is unchanged. `../SPEC/inference.md` §8.2 carries the
-node rule, the coordinate and the weights.
+**The glucose head decodes a continuous step state.** Its nodes are the last
+context patch and the horizon patches. A learned `step_weight` matrix, started at
+a uniform cubic B-spline over the patch centres, gives every 5-minute step its own
+`D_MODEL` vector, and one shared 3-layer MLP maps that vector to the median delta
+and the six spreads; the median is the anchor plus the delta. The head takes no
+position input. `step_weight` is stored in the checkpoint and shipped in the head
+file. The DILATE shape/time term of the loss is unchanged. `../SPEC/inference.md`
+§8.2 carries the nodes, the map and its initialization.
 
 **Configured capacity** — `D_MODEL` 32, `N_LAYERS` 32, `N_HEADS` 1, set through
 `resize_model.py`. Context window `[168, 336]` patches (84–168 h); see
@@ -94,7 +92,7 @@ block carrying the layout, the masked-channel policy and each channel's transfor
 ## Checkpoints and metrics provenance
 
 **Every checkpoint carries `spread_tie_beta` and `spread_growth` buffers**: the β
-of `../SPEC/inference.md` §8.1's span-tied spreads, and the mark of their
+of `../SPEC/inference.md` §8.1's horizon-tied spreads, and the mark of their
 √-distance growth. One without either fails a strict load and the exporter refuses
 it. `models/t1dm-v0.1.0` has the tie and no growth; its 90% band covered 0.96 at
 30 min and 0.81 at 120 min, the constant-width signature the growth removes.

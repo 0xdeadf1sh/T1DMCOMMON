@@ -58,7 +58,7 @@ reimplementing inference.
 | space | representation |
 |---|---|
 | **(a) normalized z-space** | model **inputs**: per-channel z-scores. The BG input is `z(f(bg))` — Kovatchev risk **then** z-score. |
-| **(b) mg/dL physical** | the per-slot anchor, the true forecast in mg/dL, all clinical thresholds, the GUI. |
+| **(b) mg/dL physical** | the anchor, the true forecast in mg/dL, all clinical thresholds, the GUI. |
 | **(c) Kovatchev risk** | the BG input *before* its z-score (`f(bg)`), and **all model outputs** (`q_tau`, `median`). |
 
 The two bridges:
@@ -156,7 +156,6 @@ globals from the checkpoint and instantiate.
 | `PATCH_DIM` | `PATCH_SIZE·N_INPUT_FEATURES` = 24 | derive | `patch_embed.weight` cols |
 | `PREDICTION_PATCHES` | horizon patches | `prediction_patches` | — |
 | `MIN/MAX_CONTEXT_PATCHES` | 168 / 336 | `min/max_context_patches` | — |
-| `MAX_MASKED_PATCHES` (M) | head slots the caller fills | `max_masked_patches` | — (sizes no weight) |
 | `BG_HEAD_HIDDEN` | head MLP width | — | `bg_head.0.weight` rows |
 | `N_SPREADS` | 3 | — | `bg_head.4.weight` rows `= 1 + 2·N_SPREADS` |
 
@@ -165,30 +164,18 @@ defaults — reproduce them exactly: `ROPE_BASE = 1000`, RMSNorm `eps = 1e-6`,
 `QUANTILE_LEVELS = (.05, .1, .25, .5, .75, .9, .95)`,
 `BG_QUANTILE_SPREAD_MIN = 1e-3`, and the Kovatchev constants (§5).
 
-`MAX_MASKED_PATCHES` (`M`) is the head's slot count and the training sampler's cap
-on the masked set. It sizes no weight — the BG head is applied per step with
-shared weights — so it bounds what a consumer may ask for, not what the graph
-computes. It is a training-time choice, not a released constant: read it from
-`training_config['max_masked_patches']` and run each checkpoint at its own. A
-checkpoint that omits `training_config` loses it, and no tensor shape recovers it.
-
-The exported descriptor carries it as `geometry.MAX_MASKED_PATCHES`, and the
-exported graph is sized by it: the masked set crosses as a `(M, T)` one-hot
-`slot_sel` input, row `j` naming the patch head slot `j` reads, ascending. Surplus
-rows repeat patch 0 and their outputs are discarded. A selection matmul, not a
-gather — no int64 tensor crosses the runtime boundary.
-
 The graph emits `hidden` `(B, T, D_MODEL)`, the final-normed hidden state of every
-patch, and the export writes `bg_head`'s weights beside the artifact as the flat
-fp32 file `head.file` names. A consumer gathers each span's nodes out of `hidden` —
-the patches `slot_sel` names, plus the visible neighbour on each side under the
-rule of [§8.2](#82-the-step-state-spline) — forms the step states and runs the head
-file's MLP on each of them to reproduce `head_raw`. An adapter may act on the node
-states, ahead of the spline; with no adapter the two paths agree, which is what a
-consumer checks at load. The `head` block carries the tensor order, the shapes, a
-sha256 over the exact bytes, and `decoder = "bspline-centre-nodes"` — the name of
-the rule in [§8.2](#82-the-step-state-spline); a consumer rejects a value it does
-not implement rather than assuming this one. A sidecar without the `head` block
+patch, and the export writes `bg_head`'s weights, then `step_weight`, beside the
+artifact as the flat fp32 file `head.file` names. A consumer takes the last
+`PREDICTION_PATCHES + 1` rows of `hidden` — the last context patch, then the
+horizon — as the nodes of [§8.2](#82-the-step-states), applies `step_weight` and
+runs the head file's MLP on each step state to reproduce `head_raw`. An adapter may
+act on the node states, ahead of `step_weight`; with no adapter the two paths
+agree, which is what a consumer checks at load. The `head` block carries the tensor
+order, the shapes, a sha256 over the exact bytes, and
+`decoder = "learned-step-weights"` — the name of the rule in
+[§8.2](#82-the-step-states); a consumer rejects a value it does not implement
+rather than assuming this one. A sidecar without the `head` block
 decodes `head_raw` alone and needs no decoder name.
 
 `geometry.MAX_CONTEXT_PATCHES` is what the artifact accepts
@@ -203,13 +190,13 @@ for block in blocks:
     x = x + attn(norm1(x))                    # RMSNorm -> TemporalSelfAttention
     x = x + ffn (norm2(x))                    # RMSNorm -> SwiGLU
 x = final_norm(x)                             # RMSNorm
-H        = step_states(x, mask_idx, attn_mask)   # (B, M, PATCH_SIZE, D_MODEL) — §8.2
-head_raw = bg_head(H)                            # (B, M, PATCH_SIZE, 7)
-q_tau, median = assemble_quantiles(head_raw, anchor_bg, mask_idx)   # §8
+H        = step_states(x, step_weight)        # (B, P, PATCH_SIZE, D_MODEL) — §8.2
+head_raw = bg_head(H)                         # (B, P, PATCH_SIZE, 7)
+q_tau, median = assemble_quantiles(head_raw, anchor_bg)   # §8
 ```
 
-- `step_states` reads the masked patches **by index**, never as a trailing slice:
-  the masked set may sit anywhere in the sequence (§4).
+- `step_states` reads the window's last `PREDICTION_PATCHES + 1` patches: the
+  horizon is always the trailing slice (§4).
 - **RMSNorm** (no mean subtraction, no bias): `x / sqrt(mean(x², dim=-1) + eps) *
   weight`, `eps = 1e-6`, learned per-channel `weight` (init 1).
 
@@ -286,20 +273,18 @@ attn[:, diag, diag] = True      # no all-False row, which would NaN the softmax
 ```
 
 The mask goes to attention as bool (§3.3); nothing additive is materialized, and
-nothing is memoized — the masked set varies per sample and no cheap key identifies
-it.
+nothing is memoized — the gaps vary per sample and no cheap key identifies the
+masked set.
 
-A masked span ending at patch `T−1` is a **forecast**, one starting at patch 0 a
-**backcast**, anything else an **infill**: one objective, not three modes. Two
-spans never abut — one visible patch separates neighbours, and that separator is
-what makes the anchor (§7.4), the spline's node sequence (§8.2) and the span
-grouping well defined. The masked patches are decoded **jointly** in one forward pass, with no
-causal triangulation among them, and future leak is prevented solely by the
-blocked visible→masked direction. The model accepts any `n_ctx` in
+The masked set is the **horizon** — the window's last `P = PREDICTION_PATCHES`
+patches, always — plus any context **gap** (§7.3). The horizon patches are decoded
+**jointly** in one forward pass, with no causal triangulation among them, and
+future leak is prevented solely by the blocked visible→masked direction. A gap is
+blocked from visible rows the same way and has no head row. The model accepts any `n_ctx` in
 `[MIN_CONTEXT_PATCHES, MAX_CONTEXT_PATCHES]` = `[168, 336]` patches (84–168 h).
 
-`create_attention_mask(n_ctx, P)` is a shim for the right-edge forecast: it builds
-that visible bool internally and returns the `(T, T)` mask.
+`create_attention_mask(n_ctx, P)` builds the gap-free case: `n_ctx` visible
+patches, then the horizon, as a `(T, T)` mask.
 
 ---
 
@@ -535,129 +520,106 @@ A masked patch withholds its BG and announces that it did:
   patch, `0` on every visible patch. The bit is per patch, and `z = 0` in a
   masked BG slot is an ordinary reading rather than a sentinel:
   the masked set is announced, never inferred.
-- **feats 1–2 (carb / insulin): the announced plan.** A masked context patch keeps
-  its observed values. A future patch takes the no-event baseline `normalize(0)`
+- **feats 1–2 (carb / insulin): the announced plan.** A gap keeps its logged
+  values. A future patch takes the no-event baseline `normalize(0)`
   per channel. A literal `z = 0` routes through the sparse `log1p` inverse and
   announces a phantom dose — `expm1` of the channel's fitted mean, not the mean
   itself. Overwrite these slots with **announced** future doses (normalized) to
   condition the forecast; never write into them anything the patient did not
   announce.
 - **Under `masked_channel_policy: blind`** every dose feat of **every** masked patch
-  — context spans and the future zone alike — is `normalize(0)`, and nothing is
+  — gaps and the horizon alike — is `normalize(0)`, and nothing is
   announced. The model was trained never to read a dose in a masked patch, so a
   future dose reaches a forecast only once it lies in visible context: within one
   forward, every candidate dose draws the same fan.
 
-The `P = PREDICTION_PATCHES` future patches carry no observed BG at all, so all of
-them are masked. A masked set totals at most `MAX_MASKED_PATCHES` patches, and at
-least one patch of the window stays visible.
+The `P = PREDICTION_PATCHES` horizon patches carry no observed BG, so all of them
+are masked. A context patch with no CGM reading is a **gap**, masked the same way.
+The last context patch is never a gap: it carries the anchor (§7.4).
 
-### 7.4 The per-slot anchor
+### 7.4 The anchor
 
-`model.forward` requires a `(B, M)` mg/dL anchor, one per masked patch. It is
-**one-sided and left-preferring**: the last step of the span's left neighbour, or
-the first step of the right neighbour when the span starts at patch 0. Every slot
-of one span carries the same value, so a slot near a span's right edge anchors
-past its nearest visible evidence — the geometry, not a defect. For the trailing
-forecast it is the last context BG cell.
-
-An anchor cell is always a **visible** cell, read back from the context:
+`model.forward` requires a `(B,)` mg/dL anchor, one per window: the last step of
+the last context patch, read back from the context:
 
 ```
-anchor = f_inv( context[p, s, 0] · (std_bg + 1e-8) + mean_bg )  # clamp to the physical range
+anchor = f_inv( context[n_ctx−1, S−1, 0] · (std_bg + 1e-8) + mean_bg )  # clamp to the physical range
 ```
 
-Indexing a masked cell yields a plausible anchor rather than an error, since its
-feat 0 is a legal-looking `z`. The forward asserts
-`anchor_bg ≥ BG_CLAMP_MIN − 1e-3` over all `M` slots (a units tripwire that
-catches a z-scored value routed in by mistake) and forms the risk anchor
-`f(anchor_bg)` internally. Padded slots must still carry a legal mg/dL value;
-their outputs are discarded by `valid`.
+Reading a gap cell yields a plausible anchor rather than an error, since its feat 0
+is a legal-looking `z`; `inference.predict` asserts the last context patch is not
+flagged `bg_masked`. The forward asserts `anchor_bg ≥ BG_CLAMP_MIN − 1e-3` (a units
+tripwire that catches a z-scored value routed in by mistake) and forms the risk
+anchor `f(anchor_bg)` internally.
 
 ---
 
 ## 8. Forward pass and output decode
 
 **Signature** (frozen):
-`forward(patches, attn_mask, anchor_bg, mask_idx, return_time=False) -> (q_tau, median)`.
+`forward(patches, attn_mask, anchor_bg, return_time=False) -> (q_tau, median)`.
 
 - `patches`: `(B, T, PATCH_DIM)`, `T ≤ MAX_SEQ_LEN` — a batch is left-padded to
   its own longest window, so `T` varies and is never fixed at `MAX_SEQ_LEN`;
   `attn_mask`: `(T, T)` or `(B, T, T)` bool (`True = attend`); `anchor_bg`:
-  `(B, M)` mg/dL (§7.4); `mask_idx`: `(B, M)` int64, the patch index each of the
-  `M` head slots reads.
-- `q_tau`: `(B, M, PATCH_SIZE, 7)` in **risk space**, ascending τ.
-- `median`: `(B, M, PATCH_SIZE)` in risk space (`== q_tau[..., 3]`).
+  `(B,)` mg/dL (§7.4).
+- `q_tau`: `(B, P, PATCH_SIZE, 7)` in **risk space**, ascending τ.
+- `median`: `(B, P, PATCH_SIZE)` in risk space (`== q_tau[..., 3]`).
 - `return_time=True` additionally returns the diagnostic hour-of-day probe logits,
-  one per slot; they never affect `q_tau`/`median`.
+  one row per horizon patch; they never affect `q_tau`/`median`.
 
-A masked set smaller than `M` pads the surplus slots, which gather patch 0 and
-carry a legal anchor; a `(B, M)` `valid` bool marks them and the decode drops
-them, leaving `P` rows in `mask_idx` order — `P = PREDICTION_PATCHES` for the
-trailing forecast. `M = MAX_MASKED_PATCHES` (§3.1) is the largest masked set the
-objective admits.
+Row `p` of every output is horizon patch `p`, the window's last `P` patches in
+order.
 
 `QUANTILE_LEVELS = (0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95)`, median column
 index `3`.
 
-### 8.1 `assemble_quantiles(head_raw, anchor_bg, mask_idx, valid=None, carry_spread=0.0, *, tie_beta, sides)`
+### 8.1 `assemble_quantiles(head_raw, anchor_bg, carry_spread=0.0, *, tie_beta)`
 
-`head_raw` is `(B, M, S, 7)`: column 0 = median delta; columns 1..3 = the τ>.5
+`head_raw` is `(B, P, S, 7)`: column 0 = median delta; columns 1..3 = the τ>.5
 spreads (nearest→far, .75/.9/.95); columns 4..6 = the τ<.5 spreads (nearest→far,
 .25/.1/.05).
 
-The median is pointwise per `(slot, step)`. The spreads are tied to their span:
-each level's spread is its mean over every step of the span's slots, shaped per
-step by a fixed growth profile `g` and scaled by the median's own excursion from
-the anchor. A span is a maximal run of valid slots whose `mask_idx` increase by
-one, the grouping of [§8.2](#82-the-step-state-spline).
+The median is pointwise per `(patch, step)`. The spreads are tied to the horizon:
+each level's spread is its mean over all `P·S` steps, shaped per step by a fixed
+growth profile `g` and scaled by the median's own excursion from the anchor.
 
-**Growth.** `sides` are the span's `(has_left, has_right)`: whether a visible
-neighbour exists on that side under §8.2's node rule. Step `p` (`0..n−1`, `n = L·S`)
-lies `d` steps from the evidence it can read:
-
-| `has_left` | `has_right` | `d` |
-|---|---|---|
-| yes | no (forecast) | `p + 1` |
-| no | yes (backcast) | `n − p` |
-| yes | yes (infill) | `min(p + 1, n − p)` |
-| no | no | `1` |
-
-`g = √d / mean_span(√d)`, so `g` averages 1 over the span and the span mean keeps
-its meaning. A forecast band therefore opens from its origin like a random walk,
+**Growth.** Step `p` (`0..n−1`, `n = P·S`) lies `d = p + 1` steps from the forecast
+origin. `g = √d / mean(√d)`, so `g` averages 1 over the horizon and the horizon
+mean keeps its meaning. A forecast band therefore opens from its origin like a random walk,
 `√n` wider at the horizon than at the first step.
 
 `tie_beta` is the descriptor's `constants.SPREAD_TIE_BETA`, the checkpoint's
-`spread_tie_beta` buffer. `constants.SPREAD_GROWTH` is `"sqrt-side-distance"`,
+`spread_tie_beta` buffer. `constants.SPREAD_GROWTH` is `"sqrt-origin-distance"`,
 marked in the checkpoint by a `spread_growth` buffer. A descriptor without either
 is refused, and the exporter refuses a checkpoint without either: no other fan
 decodes.
 
 ```
-anchor = f( clamp(anchor_bg, BG_CLAMP_MIN, BG_CLAMP_MAX) )  # (B, M), risk; flat over S
-delta  = head_raw[..., 0]                                   # (B, M, S)
+anchor = f( clamp(anchor_bg, BG_CLAMP_MIN, BG_CLAMP_MAX) )  # (B,), risk; flat over P, S
+delta  = head_raw[..., 0]                                   # (B, P, S)
 
 # --- median ---
-m = anchor[..., None] + delta                               # (B, M, S)
+m = anchor[:, None, None] + delta                           # (B, P, S)
 
 # --- spreads ---
 raw    = softplus(head_raw[..., 1:]) + 1e-3              # strict positive floor
-mean   = span_mean(raw)                                  # (B, M, 6): over the span's L·S steps
-g      = growth(sides)                                   # (B, M, S): the table above
-spread = mean[:, :, None, :] * (g · (1 + tie_beta·|delta|))[..., None]   # (B, M, S, 6)
+mean   = raw.mean(dim=(1, 2))                            # (B, 6): over the horizon's P·S steps
+g      = growth()                                        # (P, S): √d / mean(√d), d = 1..P·S
+spread = mean[:, None, None, :] * (g · (1 + tie_beta·|delta|))[..., None]   # (B, P, S, 6)
 d_up   = spread[..., :3]                                 # .75/.9/.95
 d_dn   = spread[..., 3:]                                 # .25/.1/.05
 c_up   = carry_spread[..., :3]                           # .75/.9/.95
 c_dn   = carry_spread[..., 3:]                           # .25/.1/.05
 up = m[..., None] + hypot(c_up, cumsum(d_up, dim=-1))     # ascending
 dn = m[..., None] − hypot(c_dn, cumsum(d_dn, dim=-1))     # descending in value
-q_tau = concat([ flip(dn, -1), m[..., None], up ], dim=-1)   # (B, M, S, 7) ascending τ
+q_tau = concat([ flip(dn, -1), m[..., None], up ], dim=-1)   # (B, P, S, 7) ascending τ
 ```
 
-The median is the slot's own anchor plus the head's per-step delta. At
+The median is the window's anchor plus the head's per-step delta. At
 initialization (`delta ≈ 0`) it is `≈ anchor`, a flat persistence forecast. Its
 smoothness comes from the step states the head reads, not from this assembly
-([§8.2](#82-the-step-state-spline)). The `cumsum` of strictly-positive spreads
+([§8.2](#82-the-step-states)). The `cumsum` of strictly-positive spreads
 guarantees a monotone ascending fan around the median.
 
 The band's time profile is the median's shape on the growth profile: where the
@@ -670,54 +632,45 @@ rolling inflation uses a non-zero value, §9). A scalar broadcasts to all six an
 a defect anywhere the six differ: it re-seeds every level from the outermost one's
 accumulation, and the fan stops being a fan.
 
-The carry composes with the span's own spread **in quadrature**, not by addition:
+The carry composes with the horizon's own spread **in quadrature**, not by addition:
 the two are increments of different rolls, and independent increments add
 variances. Addition is the perfectly-correlated bound, and over four rolls it is
 twice as wide as it should be. `hypot(0, x) = x`, so a zero carry is the identity
 and every non-rolling caller is bit-unaffected.
 
-### 8.2 The step-state spline
+### 8.2 The step states
 
-The head runs on one `D_MODEL` state per 5-minute step, interpolated from the
-trunk's patch states by a uniform cubic B-spline. `step_states(x, mask_idx,
-attn_mask)` returns `(B, M, S, D_MODEL)` from the final-normed `x` `(B, T, D_MODEL)`.
+The head runs on one `D_MODEL` state per 5-minute step, mapped from the trunk's
+patch states by a learned matrix. `step_states(x, step_weight)` returns
+`(B, P, S, D_MODEL)` from the final-normed `x` `(B, T, D_MODEL)`.
 
-**Nodes.** `mask_idx` groups the `M` slots into contiguous **spans**. For a span of
-`L` patches the node sequence is: the visible patch immediately left of the span
-(node `0`) where it exists, the `L` masked patches (nodes `1..L`) in order, the
-visible patch immediately right of the span (node `L+1`) where it exists. A
-neighbour **exists** when it lies inside the window and the span's first (last)
-patch may read it under the attention mask of [§4](#4-attention-mask), so a pad row
-is never a node. Node `n`'s state is `x[b, patch(n)]`.
-Every node sits at its patch centre.
+**Nodes.** The `P + 1` nodes are the last context patch (node `0`), then the `P`
+horizon patches (nodes `1..P`) in order: `N = x[:, T−P−1:]`.
 
-**Coordinate.** Step `j` (`0..S-1`) of masked patch `i` (`1..L`) sits at
+**The map.** `step_weight` is a free `(P·S) × (P+1)` parameter — rows in
+patch-major step order (`row = (i−1)·S + j` for step `j` of horizon patch `i`),
+columns the nodes ascending — and the step states are `H = step_weight · N`. It is
+trained, stored in the checkpoint and shipped in the head file (§3.1). Nothing
+recomputes it.
+
+**Initialization.** Training starts `step_weight` at the uniform cubic B-spline
+over the nodes. Every node sits at its patch centre. Step `j` (`0..S-1`) of horizon
+patch `i` (`1..P`) sits at
 
 ```
 c = i + (j − (S−1)/2) / S          # node units; S = PATCH_SIZE
 ```
 
-**Weights.** With `k = floor(c)` and `u = c − k`,
+and, with `k = floor(c)` and `u = c − k`,
 
 ```
 w(u) = ( (1−u)³/6, (3u³ − 6u² + 4)/6, (−3u³ + 3u² + 3u + 1)/6, u³/6 )
-h(c) = Σ_{o = −1..2}  w_o(u) · N[ clamp(k + o, lo, hi) ]
+h(c) = Σ_{o = −1..2}  w_o(u) · N[ clamp(k + o, 0, P) ]
 ```
 
-`w` sums to 1 at every `u`.
-
-**Ends.** `lo = 0` when node `0` exists, else `1`; `hi = L+1` when node `L+1`
-exists, else `L`. The clamp repeats the end node, so a span at either edge of the
-window uses the same formula as one bracketed on both sides.
-
-**Matrix form.** The weights depend only on `(L, has_left, has_right)`, never on
-the states, so they are one fixed matrix `W(L, has_left, has_right)` of shape
-`(L·S) × (L + has_left + has_right)` — rows in patch-major step order
-(`row = (i−1)·S + j`), columns the nodes `lo..hi` ascending — and the span's step
-states are `H = W · N`. Rows sum to 1.
-
-Nothing here is saved in the checkpoint: `W` is recomputed per
-`(L, has_left, has_right)`.
+The clamp at `P` repeats the last horizon node. The initial rows sum to 1; training
+does not hold them there. `utils.step_weight_departure` reports how far a trained
+matrix has moved from the initial one.
 
 ### 8.3 Decoding to mg/dL
 
@@ -780,12 +733,6 @@ record; without them a consumer cannot reconstruct the bin.
 **Applying a stack.** Group the windows by bin and call the apply once per group
 with that bin's `(P·S, 7)` slice. A per-window delta is never gathered.
 
-**One protocol per delta.** A delta is fit and applied within one masked-set
-protocol. A forecast fit is the one that ships; an infill fit is stored apart under
-`shipped = false` and never merged into a shipped band — its slots are bracketed by
-visible evidence on both sides, so its residuals are not exchangeable with a
-forecast's.
-
 Validity rests on **exchangeability** between the calibration set and the forecasts
 the delta is later applied to. Two consequences are not optional: the split is
 **chronological** (older fitted on, newer held out and scored), and the held-out
@@ -821,17 +768,14 @@ median.
 2. Clamp BG to `[BG_CLAMP_MIN, BG_CLAMP_MAX]`; floor carb and insulin at 0 (no
    filtering — `normalize` floors the sparse channels through `log1p`).
 3. `normalize` each channel → `context (n_ctx, 6, 4)`, feat 3 written in step 4.
-4. Choose the masked set — the default is the trailing `P` patches, a forecast.
-   Build `patches (T, 24)`: context reshaped step-major, then `P` future patches
+4. Build `patches (T, 24)`: context reshaped step-major, then `P` horizon patches
    with BG = 0 and carb/insulin at `normalize(0)` **or** announced. On every
-   masked patch zero feat 0 and set feat 3 (§7.3).
+   horizon patch and every gap zero feat 0 and set feat 3 (§7.3).
 5. Build `attn_mask` from the visible/masked labelling (§4).
-6. `anchor_bg`: one mg/dL anchor per masked patch (§7.4); `mask_idx`: their patch
-   indices; pad both to `M` slots.
-7. `q_tau, median = model(patches[None], attn_mask, anchor_bg[None], mask_idx[None])`.
-8. Drop the padded slots, then `median_bg = f_inv(median)` (mg/dL);
-   `bands = f_inv(q_tau)`; optionally conformal-recalibrate `bands` — the delta is
-   fit against the forecast masked set and means nothing under another (§8.4).
+6. `anchor_bg`: the last context BG cell in mg/dL (§7.4).
+7. `q_tau, median = model(patches[None], attn_mask, anchor_bg[None])`.
+8. `median_bg = f_inv(median)` (mg/dL); `bands = f_inv(q_tau)`; optionally
+   conformal-recalibrate `bands` (§8.4).
 
 **Autoregressive rolling** (horizons beyond one window): repeat the window; each
 roll —
@@ -856,8 +800,7 @@ roll —
    level resumes at the width it reached; the median is untouched.
 
 The shipped `inference.predict` and `inference.predict_rolling` implement both
-recipes; `predict_what_if` is `predict` with `overrides`. `predict` takes the
-masked set as `mask_spans` and defaults it to the trailing forecast.
+recipes; `predict_what_if` is `predict` with `overrides`.
 
 ---
 
@@ -891,18 +834,17 @@ context  = torch.zeros(n_ctx, PATCH_SIZE, N_INPUT_FEATURES)
 context[..., :n_ch] = torch.from_numpy(
     ctx_norm.reshape(n_ctx, PATCH_SIZE, n_ch))      # feat 3 stays 0: predict() writes it
 
-# 3. Forecast. predict() handles the mask, the per-slot anchors, and f_inv.
+# 3. Forecast. predict() handles the mask, the anchor, and f_inv.
 with torch.no_grad():
     out = predict(model, context, normalization_stats=stats)
 
-median_bg = out["median_bg"]    # (P*PATCH_SIZE,) mg/dL headline, P masked patches
+median_bg = out["median_bg"]    # (P*PATCH_SIZE,) mg/dL headline, P horizon patches
 bands     = out["bands"]        # (P, PATCH_SIZE, 7) mg/dL fan
 ```
 
 To announce future doses, pass
 `overrides={0: carb_norm, 1: insulin_norm}` (each
-`(PREDICTION_PATCHES, PATCH_SIZE)` **normalized**) to `predict`. For a backcast or
-an infill pass `mask_spans=[(start_patch, length), ...]`. For horizons past 2 h use
+`(PREDICTION_PATCHES, PATCH_SIZE)` **normalized**) to `predict`. For horizons past 2 h use
 `inference.predict_rolling(...)`.
 
 ---
@@ -928,8 +870,8 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 | `N_SPREADS` / `N_QUANTILES` | `3` / `7` |
 | `BG_QUANTILE_SPREAD_MIN` | `1e-3` |
 | `SPREAD_TIE_BETA` | **descriptor-carried** (`constants`), from the checkpoint's `spread_tie_beta` buffer (§8.1) |
-| `SPREAD_GROWTH` | `"sqrt-side-distance"`, **descriptor-carried** (`constants`); required (§8.1) |
-| `MAX_MASKED_PATCHES` (M) | **checkpoint-carried** (§3.1); surplus slots are padded and discarded |
+| `SPREAD_GROWTH` | `"sqrt-origin-distance"`, **descriptor-carried** (`constants`); required (§8.1) |
+| `step_weight` | **checkpoint-carried**, shipped in the head file (§8.2) |
 | `ROPE_BASE` | `1000` |
 | RMSNorm `eps` | `1e-6` |
 | normalize `std` floor | `1e-8` |
@@ -953,16 +895,15 @@ space, carb/insulin in log1p space).
   RoPE, RMSNorm and SwiGLU are all elementwise or matmul.
 - **What a non-PyTorch runtime reimplements outside the exported graph** (all pure
   numeric): per-channel `normalize` / `denormalize`; `kovatchev_f` /
-  `kovatchev_f_inv` with their clamp guards; the per-slot anchor; the step-major
+  `kovatchev_f_inv` with their clamp guards; the anchor; the step-major
   patch flatten; the masked-patch fill (feat 0 zeroed, feat 3 set, the maskable
   feats at `normalize(0)` or the announced plan); the bool attention mask; the
-  step-state spline (§8.2) and the head MLP over its output;
-  `assemble_quantiles` (softplus, span mean, growth profile, median-scaled tie,
+  `step_weight` map (§8.2) and the head MLP over its output;
+  `assemble_quantiles` (softplus, horizon mean, growth profile, median-scaled tie,
   cumsum); and the
   optional conformal apply.
 - **Watch the `bg_masked` bit.** Nothing else writes feat 3, so a builder that
   forgets it announces every masked patch as an observation, with every shape still
   matching and every fan still monotone.
-- **Keep the decode constants exact.** `ROPE_BASE`, the B-spline weights and the
-  quantile floor are not stored in the checkpoint; a released model is locked to
-  the values in §11 and the spline of §8.2.
+- **Keep the decode constants exact.** `ROPE_BASE` and the quantile floor are not
+  stored in the checkpoint; a released model is locked to the values in §11.
