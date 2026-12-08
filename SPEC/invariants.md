@@ -46,13 +46,7 @@ A slot is in one of four states: measured, interpolated, empty, or tombstoned. A
 tombstone is a deletion the patient authored; it hides the row, is not a gap the
 sensor left, and must never be re-filled by a restore of the value it retired.
 
-One narrow exception. A model-reconstructed value may be promoted to a stored
-sample by a deliberate user action, and only while it stays permanently flagged as
-reconstructed. The flag is for
-life: such a value may never clear an alarm, never anchor or condition a dose
-recommendation, never be a fit target or a fit window's context, never count as
-measured context for a cold start or a warm-up, and never enter a statistic as a
-measurement. A carry-forward value gets no such route.
+No model output is ever stored as a sample, and no carry-forward value is.
 
 ## 2. `tz_offset`
 
@@ -511,9 +505,7 @@ readings otherwise reach only the adapter fit.
 Authority implies activity; the converse does not hold.
 
 A sample carries `bg_source`, naming the sensor its `bg` came from. It is a label, not a key: one source is authoritative at a time, so a slot
-still holds one reading. A change in it between adjacent slots is a sensor change
-— except across a reconstructed slot, which carries no `bg_source` because no
-sensor produced it.
+still holds one reading. A change in it between adjacent slots is a sensor change.
 
 ---
 

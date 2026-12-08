@@ -85,7 +85,7 @@ ckpt = torch.load("t1dmai.pt", map_location="cpu", weights_only=False)
 
 | key | contents | needed for inference? |
 |---|---|---|
-| `arch_version` | e.g. `'risk-v5'` | provenance |
+| `arch_version` | e.g. `'risk-v7'` | provenance |
 | `loss_schema` | e.g. `'kendall-pinball-dilate-mse-v4'` | provenance |
 | `step` | training step | provenance |
 | `model_state_dict` | live weights | base weights |
@@ -107,9 +107,9 @@ not a feature switch: nothing in the decode branches on it. A consumer is free t
 reject a version it does not know, but that makes the string a hard gate, and
 every consumer holding such a gate must be re-pointed in the same change that
 moves `T1DMAI/config.py`'s `ARCH_VERSION`. An artifact whose version no shipped
-consumer accepts must not be deployed. `T1DMDROID` accepts `risk-v5` only
-(`crates/t1dm-core/src/preproc.rs:19`, `testdata/reference_descriptor.json:8`,
-the `Inference.kt:60` comment); those three move with `ARCH_VERSION`.
+consumer accepts must not be deployed. `T1DMDROID` accepts `risk-v7` only
+(`crates/t1dm-core/src/preproc.rs:22`, `testdata/reference_descriptor.json:8`,
+the `Inference.kt:74` comment); those three move with `ARCH_VERSION`.
 
 ### 2.2 Which weights to run
 
@@ -313,7 +313,7 @@ from there — the BG input transform, the masked-patch anchors, and decoding
 
 A checkpoint re-anchored to a different physical BG range ships different
 constants, and decoding one against the other fails silently: the output stays
-finite and plausible while being wrong by tens of mg/dL. `arch_version = risk-v5`
+finite and plausible while being wrong by tens of mg/dL. `arch_version = risk-v7`
 is anchored on `[40, 400]` — `f(40) = −√10`, `f(400) = +√10` — while its clamp
 `[BG_CLAMP_MIN, BG_CLAMP_MAX]` runs lower at the floor; the anchors are not the
 clamp, and the acting pair is whatever the descriptor carries.
@@ -855,9 +855,9 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 
 | constant | value |
 |---|---|
-| Kovatchev `SCALE / POWER / OFFSET` | **descriptor-carried** (§5.1); `risk-v5` specifies `2.2211457449985317 / 1.084 / 5.540076976170212` |
-| `BG_CLAMP_MIN / MAX` | **descriptor-carried**; `1.0 / 400.0` under `risk-v5` |
-| risk clamp `[f(min), f(max)]` | derived from the two bounds; `[−12.3053, +3.1623]` under `risk-v5` — asymmetric, since the transform's anchors (`f(40) = −√10`, `f(400) = +√10`) are not the clamp |
+| Kovatchev `SCALE / POWER / OFFSET` | **descriptor-carried** (§5.1); `risk-v5` onward specifies `2.2211457449985317 / 1.084 / 5.540076976170212` |
+| `BG_CLAMP_MIN / MAX` | **descriptor-carried**; `1.0 / 400.0` from `risk-v5` on |
+| risk clamp `[f(min), f(max)]` | derived from the two bounds; `[−12.3053, +3.1623]` from `risk-v5` on — asymmetric, since the transform's anchors (`f(40) = −√10`, `f(400) = +√10`) are not the clamp |
 | the clinical scale | **not here** — `invariants.md` §4. It never decodes a forecast. |
 | `PATCH_SIZE` | `6` (5-min steps; one patch = 30 min) |
 | `N_INPUT_FEATURES` / `PATCH_DIM` | `4` / `24` |

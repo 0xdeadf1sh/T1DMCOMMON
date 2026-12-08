@@ -204,8 +204,8 @@ off type   field
 ```
 
 A slot is `0xFFFF` when empty, else bits 0–11 are mg/dL and bits 12–13 the
-provenance: 0 measured, 1 interpolated, 2 reconstructed, 3 measured during
-sensor warm-up. Bits 14–15 are zero. The values are the authoritative source's
+provenance: 0 measured, 1 interpolated, 2 reconstructed (never sent), 3 measured
+during sensor warm-up. Bits 14–15 are zero. The values are the authoritative source's
 rows; empty covers gaps, tombstones and invalid rows. A record overwrites every
 slot it covers, empty ones included.
 

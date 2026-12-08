@@ -59,12 +59,11 @@ declaring any other engine, so a model built for a delegate this runtime does no
 register never loads. A model reaches the phone by `adb push` of its `.pte` and
 `descriptor.json` into the app's external-files `models/` directory.
 
-**Only a span-tied, √-grown fan decodes.** `parse_descriptor` refuses a descriptor
-without `constants.SPREAD_TIE_BETA` or with any `constants.SPREAD_GROWTH` but
-`"sqrt-side-distance"` (`../SPEC/inference.md` §8.1). `build_graph_input` carries
-each slot's span sides into `GraphInput`; `assemble_decode` and an adapter sample
-take them. The adapter fit's backward holds the `g·(1 + β·|delta|)` scale constant,
-as training does.
+**Only a horizon-tied, √-grown fan decodes.** `parse_descriptor` refuses a
+descriptor without `constants.SPREAD_TIE_BETA` or with any `constants.SPREAD_GROWTH`
+but `"sqrt-origin-distance"`, and a head block whose `decoder` is not
+`"learned-step-weights"` (`../SPEC/inference.md` §8.1–8.2). The adapter fit's
+backward holds the `g·(1 + β·|delta|)` scale constant, as training does.
 
 **There is no GPU or NPU inference.** The NeuroPilot runtime ships through Play
 feature delivery, which a sideload-only build cannot fetch, and the stock
@@ -90,62 +89,41 @@ record and its panels, and none of it reaches a forecast.
 **An events model reads logged rows.** `curve.rs` `point_dose` turns a stored
 row into its onset descriptors and `event_channels` lays them on the grid, pinned
 by `testdata/pipeline_golden_events.json` to the converter that built the
-training corpus. The basal schedule produces no event. A blind model
+training corpus. That fixture and `reference_descriptor_events.json` come from a
+`risk-v5` events export with only the contract keys moved to `risk-v7`; no
+`risk-v7` events checkpoint exists to regenerate them, so only their dose
+channels and gap-free forecast input are checked. The basal schedule produces no event. A blind model
 (`masked_channel_policy: blind`) is given no announced dose: the dose advisor
 refuses, the sensitivity probe withholds, and an adapter fit has no
 counterfactual and so no verdict.
 
-**A blind model's gap doses are blanked, against the specification.**
-`crates/t1dm-core/src/preproc.rs` writes `normalize(0)` into every dose feat of a
-masked context span under `masked_channel_policy: blind`, pinned by
-`a_blind_model_withholds_doses_in_masked_context_spans`. `../SPEC/inference.md`
-§7.3 keeps a gap's logged doses under both policies, as T1DMAI trains and as its
-`rust_golden.py` `forecast_gap` case writes them.
-
-**The masked set is an input, not the trailing horizon.** It crosses as a one-hot
-selection matrix naming the patch each head slot reads, so forecast, backcast and
-infill are one artifact under different inputs. Nothing in the app holds a
-geometry of its own: sequence length, context bounds, slot count and span
-envelope all come from the descriptor, and the graph input is built in the Rust
-core.
-
-**A reconstruction can be promoted into the record.** A stretch selected on the
-BG panel is reconstructed and drawn; a deliberate second action on the same panel
-writes it into `sample` and `cgm_reading` as a stored value,
-permanently flagged `RECONSTRUCTED`. `../SPEC/invariants.md` §1 carries the narrow
-exception and what such a value may never do. Four consumers discriminate on the
-flag rather than trusting the column: the alarm path, which may only be cleared
-by a measured reading; the dose series; the fit's target and its windows'
-context; and the statistics. Promotion refuses a forecast span, a backcast with
-nothing measured before it, a slot already holding a measurement, and a
-degenerate band. Demotion takes it back out, across every sensor the span may
-have been filed under.
+**A context patch with no measured reading is masked as a gap.** The series
+assembly names each such patch, and `build_graph_input` masks it under
+`../SPEC/inference.md` §7.3 rather than reading the carried-forward value. An
+interpolated slot is not a reading. Nothing in the app holds a geometry of its
+own: sequence length and context bounds come from the descriptor, and the graph
+input is built in the Rust core.
 
 **The head is re-runnable, and that is the adapter seam.** The graph emits
 `hidden`, the trunk's state for every patch, and the export ships the head's
-weights beside the artifact. The app gathers each span's nodes out of `hidden`,
-builds the step states by the spline of `../SPEC/inference.md` §8.2, and runs the
-head's MLP on them, so it reproduces `head_raw` outside the graph and can put a
-low-rank adapter on the node states, ahead of the spline. The trunk stays frozen
-inside the `.pte`; a fit is a few thousand numbers trained from the patient's own
-matured windows. A head that does not reproduce the graph's own output is
-refused.
+weights, `step_weight` last, beside the artifact. The head maps the last
+`PREDICTION_PATCHES + 1` rows of `hidden` through `step_weight`
+(`../SPEC/inference.md` §8.2) and runs its MLP on the result, so it reproduces
+`head_raw` outside the graph and can put a low-rank adapter on the step states.
+The trunk stays frozen inside the `.pte`; a fit is a few thousand numbers trained
+from the patient's own matured windows. A head that does not reproduce the
+graph's own output is refused.
 
-**An adapter has one kind — forecast, infill or backcast — and runs only on that
-shape.** One adapter per kind may be attached to a model. The forecast adapter
-serves the live cycle, the dose path and the backtest; an infill or backcast
-adapter serves the BG panel's fills of its shape. A fit trains on windows of its
-own kind alone, drawn from up to a year of every sensor's measured readings; where
-two sensors overlap in time, the authoritative one keeps the window. A window is
-admitted only if no meal or bolus starts inside its predicted span. Candidates sit
-on an hourly grid and, for each meal or bolus, immediately beside it: the span
-opens on the step after it, or, for a backcast, closes on the step before it.
-Onsets 15 minutes apart or less count as one event; basal is not an event.
+**One adapter per model, on the forecast.** It serves the live cycle, the dose
+path and the backtest. A fit trains on forecast windows drawn from up to a year of
+every sensor's measured readings; where two sensors overlap in time, the
+authoritative one keeps the window. A window is admitted only if no meal or bolus
+starts inside its horizon. Candidates sit on an hourly grid and, for each meal or
+bolus, immediately beside it: the horizon opens on the step after it. Onsets 15
+minutes apart or less count as one event; basal is not an event.
 
-**A forecast adapter is refused at attach unless it has been measured against the
-model's own dose response.** An infill or backcast adapter is exempt: the probe
-measures a forecast horizon, such an adapter fits on pinball loss alone, and a
-fill never reaches the dose calculator. A few thousand parameters fitted to one patient's weeks can
+**An adapter is refused at attach unless it has been measured against the model's
+own dose response.** A few thousand parameters fitted to one patient's weeks can
 null the model's marginal response to insulin with a rank-1 map, score better on
 the loss it was fitted on, and leave the dose calculator reading a forecaster
 that does not move when insulin is added — which is what the predicted-low veto
@@ -205,12 +183,11 @@ replays the last 30 or 90 days, or the whole record, through one model as it run
 now — offset, adapter, smoothing — on every sensor with readings, hidden ones
 included: one forecast per measured slot, each built from that sensor's readings and what the phone had
 logged by then: readings by `rxWallMs` (the sensor's own sample instant over the
-connected session), meals and doses by `loggedAtMs`, fills and promoted
-reconstructions by the fill's creation. An edit or deletion made after the
-replayed instant shows in the replay. The replayed
+connected session), meals and doses by `loggedAtMs`. An edit or deletion made
+after the replayed instant shows in the replay. The replayed
 forecasts are paired with their own sensor's realized BG by the stored forecasts'
-rule and scored, pooled across sensors, by the same suite. Only the authoritative
-sensor gets fills. Nothing is written to `prediction`; nothing reaches the band fit,
+rule and scored, pooled across sensors, by the same suite. Nothing is written to
+`prediction`; nothing reaches the band fit,
 the hindsight sweep, an alarm or a dose. An attached adapter scores in-sample on
 the days it was fitted on.
 
@@ -358,7 +335,7 @@ by timestamp and discards a collision with a `200`, and the grid manufactures
 collisions: it puts a meal and the bolus taken with it on one instant, and two
 readings contesting one slot on one `date`. Do not "restore" the grid here; the
 grid still governs the phone's own record. Only measured readings are bridged:
-gap-fills, reconstructions and warm-up values stay on the phone.
+gap-fills and warm-up values stay on the phone.
 
 The `/api/v1` write has no idempotency key, so a lost acknowledgement can
 duplicate an upload. The phone narrows that window by reading back before a
