@@ -281,7 +281,7 @@ patches, always — plus any context **gap** (§7.3). The horizon patches are de
 **jointly** in one forward pass, with no causal triangulation among them, and
 future leak is prevented solely by the blocked visible→masked direction. A gap is
 blocked from visible rows the same way and has no head row. The model accepts any `n_ctx` in
-`[MIN_CONTEXT_PATCHES, MAX_CONTEXT_PATCHES]` = `[168, 336]` patches (84–168 h).
+`[MIN_CONTEXT_PATCHES, MAX_CONTEXT_PATCHES]` = `[48, 336]` patches (24–168 h).
 
 `create_attention_mask(n_ctx, P)` builds the gap-free case: `n_ctx` visible
 patches, then the horizon, as a `(T, T)` mask.
@@ -865,7 +865,7 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 | `CHANNEL_TO_FEAT` | `{0: 1, 1: 2}` |
 | patch flatten | step-major: `flat = t·4 + feat` |
 | `PREDICTION_PATCHES` / output steps | `4` / `24` (2 h) at the default horizon |
-| `MIN / MAX_CONTEXT_PATCHES` | `168 / 336` (84–168 h) |
+| `MIN / MAX_CONTEXT_PATCHES` | `48 / 336` (24–168 h) |
 | `QUANTILE_LEVELS` | `(.05, .1, .25, .5, .75, .9, .95)`; median idx `3` |
 | `N_SPREADS` / `N_QUANTILES` | `3` / `7` |
 | `BG_QUANTILE_SPREAD_MIN` | `1e-3` |
