@@ -95,6 +95,13 @@ training corpus. The basal schedule produces no event. A blind model
 refuses, the sensitivity probe withholds, and an adapter fit has no
 counterfactual and so no verdict.
 
+**A blind model's gap doses are blanked, against the specification.**
+`crates/t1dm-core/src/preproc.rs` writes `normalize(0)` into every dose feat of a
+masked context span under `masked_channel_policy: blind`, pinned by
+`a_blind_model_withholds_doses_in_masked_context_spans`. `../SPEC/inference.md`
+§7.3 keeps a gap's logged doses under both policies, as T1DMAI trains and as its
+`rust_golden.py` `forecast_gap` case writes them.
+
 **The masked set is an input, not the trailing horizon.** It crosses as a one-hot
 selection matrix naming the patch each head slot reads, so forecast, backcast and
 infill are one artifact under different inputs. Nothing in the app holds a

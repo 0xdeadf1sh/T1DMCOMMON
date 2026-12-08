@@ -527,11 +527,11 @@ A masked patch withholds its BG and announces that it did:
   itself. Overwrite these slots with **announced** future doses (normalized) to
   condition the forecast; never write into them anything the patient did not
   announce.
-- **Under `masked_channel_policy: blind`** every dose feat of **every** masked patch
-  — gaps and the horizon alike — is `normalize(0)`, and nothing is
-  announced. The model was trained never to read a dose in a masked patch, so a
-  future dose reaches a forecast only once it lies in visible context: within one
-  forward, every candidate dose draws the same fan.
+- **Under `masked_channel_policy: blind`** every dose feat of every **horizon**
+  patch is `normalize(0)`, and nothing is announced. A gap keeps its logged doses
+  under both policies: they are past, not announced. The model was trained never
+  to read a dose in a horizon patch, so a future dose reaches a forecast only once
+  it lies in context: within one forward, every candidate dose draws the same fan.
 
 The `P = PREDICTION_PATCHES` horizon patches carry no observed BG, so all of them
 are masked. A context patch with no CGM reading is a **gap**, masked the same way.
