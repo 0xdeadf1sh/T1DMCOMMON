@@ -2,7 +2,8 @@
 
 The Android app: reads the CGM, runs forecasting on device, owns the patient's
 data, pushes to paired BLE peripherals over the link, and can mirror a
-subset outward — see *Outbound destinations*.
+subset outward or send encrypted photo features to an analysis server — see
+*Outbound destinations*.
 
 Kotlin + Compose, multi-module Gradle, with a Rust core (`crates/t1dm-core`) over
 JNI. MIT. Sideload-only, never a store listing. Android 12+ on arm64-v8a and
@@ -244,8 +245,8 @@ vectors.
 
 ## Outbound destinations
 
-Three, and none is a contract. Settings → Privacy lists them, each with its
-switch; **Offline** (`privacy.offline`) stops the first two at once.
+Four, and none is a contract. Settings → Privacy lists them, each with its
+switch; **Offline** (`privacy.offline`) stops the first three at once.
 
 - **The Nightscout bridge** — one way, and only BG, carbohydrate and bolus, to a
   host speaking the Nightscout `/api/v1` subset. It sends whenever the user has
@@ -261,6 +262,18 @@ switch; **Offline** (`privacy.offline`) stops the first two at once.
   over cached tiles or a plain backdrop and requests nothing. Nothing of the
   patient's is sent, but the request discloses which tiles are being looked at,
   and a review of a recorded route is what that is a function of.
+- **The analysis server** — only while Encrypted analysis (`privacy.analyze`,
+  off by default) is on, Offline is off, and a server URL (`analyze.url`, empty
+  by default) is set, in Settings or on Twin → Analyze. Twin → Analyze sends it the CKKS-encrypted
+  input vector of a photo (features, capture date, image type and the answers
+  entered) and the evaluation keys, and fetches model packs and encrypted
+  results. The photo, the secret key and decrypted results never leave the
+  phone; the server sees request times and sizes, the model addressed, the
+  access code and the network address. A plain `http://` URL is refused unless
+  that one host was opted in (`analyze.cleartext_host`). The bearer token is
+  sent only to the origin its code was redeemed on. `T1DMDROID`'s
+  `docs/ANALYZE.md` holds the rest; the wire contract belongs to the server's
+  project, not to `SPEC/`.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
