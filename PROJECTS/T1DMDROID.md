@@ -264,11 +264,12 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   and a review of a recorded route is what that is a function of.
 - **The analysis server** — only while Encrypted analysis (`privacy.analyze`,
   off by default) is on, Offline is off, and a server URL (`analyze.url`, empty
-  by default) is set, in Settings or on Twin → Analyze. Twin → Analyze sends it the CKKS-encrypted
-  input vector of a photo (features, capture date, image type and the answers
-  entered) and the evaluation keys, and fetches model packs and encrypted
-  results. The photo, the secret key and decrypted results never leave the
-  phone; the server sees request times and sizes, the model addressed, the
+  by default) is set, in Settings → Polyphemus settings. **Analyze** on a capture
+  in Twin → Captures sends it the CKKS-encrypted input vector of that photo
+  (features, capture date, image type and the answers entered); setup sends the
+  evaluation keys; model packs and encrypted results are fetched. The photo, the
+  secret key and decrypted results never leave the phone; captures and their
+  results are stored on it, encrypted under a Keystore-wrapped key; the server sees request times and sizes, the model addressed, the
   access code and the network address. A plain `http://` URL is refused unless
   that one host was opted in (`analyze.cleartext_host`). The bearer token is
   sent only to the origin its code was redeemed on. `T1DMDROID`'s
