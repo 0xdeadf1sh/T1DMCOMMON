@@ -183,11 +183,11 @@ and closes after it. No setting raises the count. A switch forecasts at once; un
 lands, the model's last forecast shows if it is within the freshness limit and from the same
 source.
 
-**Two hours of any forecast are shown; the rest is drawn dimmed.** `DISPLAY_HORIZON_MS` in
+**Two hours of any forecast are shown; the rest is drawn apart.** `DISPLAY_HORIZON_MS` in
 `core/model` caps a longer model's forecast at 2 h for the glance, the predicted-excursion
 alarms, the top-bar status, the link's forecast and outlook records, and the graph's
-auto-follow edge. The graph draws the full horizon, fading the fan and median past 2 h,
-and reaches it by panning. The band correction is fitted and applied at the model's own
+auto-follow edge. The graph draws the full horizon, the fan and median past 2 h in the
+theme's `outline` colour, and reaches it by panning. The band correction is fitted and applied at the model's own
 horizon, then cut.
 
 **A backtest scores a model on days it did not forecast.** The Models drill-down
