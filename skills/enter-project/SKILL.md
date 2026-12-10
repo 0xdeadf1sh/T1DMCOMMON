@@ -41,10 +41,11 @@ none is still bound by `../CLAUDE.md` and `SPEC/`.
 Current at the time of writing — verify against the project:
 
 - **`T1DMDROID` / `publish-audit`** — mandatory before anything leaves that
-  repository. `main` is published; `private` is local-only and carries the
-  protocol document, the sensor reset and real patient data. The repository has
-  twice had to be deleted after private content reached GitHub. Never push, add a
-  remote, or create a repository there without running it.
+  repository. `main` is published; `private` is never published — it goes only
+  to the private backup remote `personal` — and carries the protocol document,
+  the sensor reset and real patient data. The repository has twice had to be
+  deleted after private content reached GitHub. Never push, add a remote, or
+  create a repository there without running it.
 - **`T1DMDROID` / `terse-ui-text`** — read before writing any user-facing string.
 - **All projects / `ascii-ui-text`** (here, `skills/`) — user-facing strings are ASCII only,
   except the BG direction arrow and the letters of a translated `values-<lang>/` resource.

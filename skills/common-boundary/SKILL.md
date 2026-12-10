@@ -2,7 +2,7 @@
 name: common-boundary
 description: >-
   MANDATORY before adding, moving, or promoting any file into T1DMCOMMON. This repository is public
-  and is consumed by repositories that are not — T1DMDROID's private branch is local-only and
+  and is consumed by repositories that are not — T1DMDROID's private branch is never published and
   carries the reverse-engineered CGM protocol document, the sensor reset and real patient data, and
   that repository has twice had to be deleted after such content reached GitHub. Triggers: "move this into common", "promote", "share
   this constant", "put it in the spec", adding any file under T1DMCOMMON, or copying anything out of
@@ -26,7 +26,8 @@ repository is the only complete remedy, and that has been necessary twice.
   from them
 - credentials, bearer tokens, API keys, private network or tailnet addresses,
   hostnames, home directory paths
-- anything from a sister repository's local-only branch, whatever it contains
+- anything from a sister repository's unpublished branch, whatever it contains;
+  a private GitHub backup does not make it published
 
 ## Safe to promote
 
@@ -38,7 +39,7 @@ repository is the only complete remedy, and that has been necessary twice.
 
 ## Before adding a file
 
-1. **Name the source.** Which repository, which branch? A local-only branch
+1. **Name the source.** Which repository, which branch? An unpublished branch
    stops here.
 2. **Read it whole.** Not the part in use — the whole file. Promoting unread
    content is how the last two exposures happened.
