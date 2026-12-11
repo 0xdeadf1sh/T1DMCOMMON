@@ -275,8 +275,11 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   in Twin → Captures sends it the CKKS-encrypted input vector of that photo
   (features, capture date, image type and the answers entered); setup sends the
   evaluation keys; model packs and encrypted results are fetched. The photo, the
-  secret key and decrypted results never leave the phone; captures and their
-  results are stored on it, encrypted under a Keystore-wrapped key; the server sees request times and sizes, the model addressed, the
+  secret key and decrypted results never leave the phone; captures and
+  reports (a job record with its decrypted output, kept apart from the photo
+  and read in Twin → Reports) are stored on it, each store encrypted under its
+  own Keystore-wrapped key; with Keep reports (`analyze.keep_reports`, on by
+  default) off a result is held in memory only; the server sees request times and sizes, the model addressed, the
   access code and the network address. A plain `http://` URL is refused unless
   that one host was opted in (`analyze.cleartext_host`). The bearer token is
   sent only to the origin its code was redeemed on. `T1DMDROID`'s
