@@ -95,20 +95,12 @@ cache does not store. `../SPEC/cache.md` §4 is the rule.
 A cache built before these splits exports true carbohydrate and insulin under the
 same names, and nothing about a row's shape says which build made it.
 
-## Comparison baseline
+## Fits to real data
 
-`diff/stats.json` holds only the current simulator's distribution, written by
-`diff/build_report.py --baseline-only` (100 seeds × 70 days); a cache's
-`DATASET.md` measures the pool against it. No cohort report is committed: the full
-report needs the three real datasets, which are not on this machine.
-`tests/test_hypo_oversample.py` pins no number against that baseline: it asserts
-the section renders when a baseline is present, is omitted when it is not, and
-that an oversampled pool shifts against an unbiased one built in the same run.
-
-The September refit onto the one real CGM record (`2f6c966`) is not on `main`.
-
-Analysis code deserves the same scrutiny as the thing it analyses: an audit of
-the comparison tooling once fixed fifteen defects in it.
+MetaboNet is the only real data the simulator is fitted to: the behaviour constants
+by `diff/fit_behaviour.py`, the glucose-flux noise by its SAP subjects' CGM
+dynamics. The September refit onto the one real CGM record (`2f6c966`) is not on
+`main`.
 
 ## Working in this project
 
