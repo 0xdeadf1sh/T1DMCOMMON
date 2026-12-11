@@ -50,7 +50,8 @@ A behaviour-off copy skips `_generate_day_events`, pending-event activation and
 `_check_and_correct`. Everything else keeps running: `_plan_day`, the curves
 already injected, basal and bolus on board, carbohydrate on board, queued
 post-hypo basal stand-down windows, the UVA/Padova physiology and the
-circadian, illness and alcohol terms that modulate it, and CGM noise.
+circadian, illness and alcohol terms that modulate it, the glucose-flux noise, and
+CGM noise.
 
 A pump is a device, not behaviour: it keeps delivering through the tail. With
 behaviour off an automated-delivery controller stops adjusting, and its pump falls

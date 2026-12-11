@@ -58,16 +58,22 @@ Blood glucose is the UVA/Padova model (`padova.py`), a numba port of simglucose'
 drawn from a population fitted to its 10 adults, with insulin potency scaled 1.8×
 to match MetaboNet daily bolus units, and their therapy settings
 scatter around the ones derived from their own parameters. The model has no
-glucagon counter-regulation. Seeds 1000–1011 over 168 h each, after a 48 h
-warm-up, put `bg_observed` at a 139.9 mg/dL mean, SD 48.9, 4.4% below 70 mg/dL,
-0.6% below 54, 75.7% in 70–180 and 0.06% at the 400 ceiling. An MDI patient starts
+glucagon counter-regulation; an insulin-independent AR(1) glucose-flux term on
+`kp1`, with a per-patient SD, stands in for the appearance and disposal it does not
+carry. That term and the CGM noise draw from their own seed stream, so the
+behavioural draws do not depend on them and every tail arm of a row shares them.
+They are calibrated to MetaboNet's open-loop pump (SAP) subjects on 30-min
+predictability from the past hour, the lag-6 autocorrelation of 5-min deltas, and
+the first- and second-difference SDs. Seeds 1000–1011 over 168 h each, after a 48 h
+warm-up, put `bg_observed` at a 144.4 mg/dL mean, SD 49.2, 3.8% below 70 mg/dL,
+0.6% below 54, 74.8% in 70–180 and none at the 400 ceiling. An MDI patient starts
 with its long-acting stack already on board, so the context opens at steady state. Exported BG is clamped
 to [`BG_CLAMP_MIN`, `BG_CLAMP_MAX`] = [1, 400] mg/dL; the model state is not.
 
 The reactive behaviour constants (rescue, correction, CGM-check, urgent-low alarm,
 AID, therapy error, dawn) are fitted on the Padova engine by
 `diff/fit_behaviour.py --reactive`. On 150 held-out patients, episodes below
-55 mg/dL CGM average 0.40 h, the MetaboNet adult figure; 2.4% exceed 1 h and none
+55 mg/dL CGM average 0.41 h, near the MetaboNet adult figure of 0.40 h; 2.4% exceed 1 h and none
 exceeds 2 h.
 
 An undosed tail can fall far: behaviour is off, so no rescue fires, and nothing in
