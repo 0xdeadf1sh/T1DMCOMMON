@@ -165,7 +165,8 @@ defaults — reproduce them exactly: `ROPE_BASE = 1000`, RMSNorm `eps = 1e-6`,
 `BG_QUANTILE_SPREAD_MIN = 1e-3`, and the Kovatchev constants (§5).
 
 The graph emits `hidden` `(B, T, D_MODEL)`, the final-normed hidden state of every
-patch, and the export writes `bg_head`'s weights, then `step_weight`, beside the
+patch, and the export writes `bg_head`'s weights, then `step_weight`, then the
+`spread_growth` table of §8.1, beside the
 artifact as the flat fp32 file `head.file` names. A consumer takes the last
 `PREDICTION_PATCHES + 1` rows of `hidden` — the last context patch, then the
 horizon — as the nodes of [§8.2](#82-the-step-states), applies `step_weight` and
@@ -574,26 +575,31 @@ order.
 `QUANTILE_LEVELS = (0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95)`, median column
 index `3`.
 
-### 8.1 `assemble_quantiles(head_raw, anchor_bg, carry_spread=0.0, *, tie_beta)`
+### 8.1 `assemble_quantiles(head_raw, anchor_bg, carry_spread=0.0, *, tie_beta, growth)`
 
 `head_raw` is `(B, P, S, 7)`: column 0 = median delta; columns 1..3 = the τ>.5
 spreads (nearest→far, .75/.9/.95); columns 4..6 = the τ<.5 spreads (nearest→far,
 .25/.1/.05).
 
 The median is pointwise per `(patch, step)`. The spreads are tied to the horizon:
-each level's spread is its mean over all `P·S` steps, shaped per step by a fixed
-growth profile `g` and scaled by the median's own excursion from the anchor.
+each level's spread is its mean over all `P·S` steps, shaped per step by a learned
+growth table `g` and scaled by the median's own excursion from the anchor.
 
-**Growth.** Step `p` (`0..n−1`, `n = P·S`) lies `d = p + 1` steps from the forecast
-origin. `g = √d / mean(√d)`, so `g` averages 1 over the horizon and the horizon
-mean keeps its meaning. A forecast band therefore opens from its origin like a random walk,
-`√n` wider at the horizon than at the first step.
+**Growth.** `g` is `(P·S) × 6`: rows in horizon order, row `p·S + s` for step `s`
+of horizon patch `p`; columns in `head_raw[..., 1:]`'s layout,
+`[.75 .9 .95 | .25 .1 .05]`. Every entry is positive and every column averages 1
+over the horizon, so the horizon mean keeps its meaning. The table is one per
+checkpoint, the same for every window: it carries how each level's width grows
+with distance from the forecast origin, which a window's own six means cannot.
+
+The head file ships `g` as its last tensor, `spread_growth`, after `step_weight`,
+already normalized; a consumer multiplies by it and derives nothing. How training
+parameterizes it is `T1DMAI`'s own.
 
 `tie_beta` is the descriptor's `constants.SPREAD_TIE_BETA`, the checkpoint's
-`spread_tie_beta` buffer. `constants.SPREAD_GROWTH` is `"sqrt-origin-distance"`,
-marked in the checkpoint by a `spread_growth` buffer. A descriptor without either
-is refused, and the exporter refuses a checkpoint without either: no other fan
-decodes.
+`spread_tie_beta` buffer. `constants.SPREAD_GROWTH` is `"learned-step-table"`. A
+descriptor without either, or a head file without `spread_growth`, is refused, and
+the exporter refuses a checkpoint without either: no other fan decodes.
 
 ```
 anchor = f( clamp(anchor_bg, BG_CLAMP_MIN, BG_CLAMP_MAX) )  # (B,), risk; flat over P, S
@@ -605,8 +611,8 @@ m = anchor[:, None, None] + delta                           # (B, P, S)
 # --- spreads ---
 raw    = softplus(head_raw[..., 1:]) + 1e-3              # strict positive floor
 mean   = raw.mean(dim=(1, 2))                            # (B, 6): over the horizon's P·S steps
-g      = growth()                                        # (P, S): √d / mean(√d), d = 1..P·S
-spread = mean[:, None, None, :] * (g · (1 + tie_beta·|delta|))[..., None]   # (B, P, S, 6)
+g      = spread_growth.reshape(P, S, 6)                  # the head file's table, column mean 1
+spread = mean[:, None, None, :] * g * (1 + tie_beta·|delta|)[..., None]     # (B, P, S, 6)
 d_up   = spread[..., :3]                                 # .75/.9/.95
 d_dn   = spread[..., 3:]                                 # .25/.1/.05
 c_up   = carry_spread[..., :3]                           # .75/.9/.95
@@ -622,7 +628,7 @@ smoothness comes from the step states the head reads, not from this assembly
 ([§8.2](#82-the-step-states)). The `cumsum` of strictly-positive spreads
 guarantees a monotone ascending fan around the median.
 
-The band's time profile is the median's shape on the growth profile: where the
+The band's time profile is the median's shape on the growth table: where the
 median dives, every edge dives with it and widens by `tie_beta·|delta|`. In training `delta` enters the scale
 detached, so the pinball loss cannot bend the median through the band.
 
@@ -870,7 +876,8 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 | `N_SPREADS` / `N_QUANTILES` | `3` / `7` |
 | `BG_QUANTILE_SPREAD_MIN` | `1e-3` |
 | `SPREAD_TIE_BETA` | **descriptor-carried** (`constants`), from the checkpoint's `spread_tie_beta` buffer (§8.1) |
-| `SPREAD_GROWTH` | `"sqrt-origin-distance"`, **descriptor-carried** (`constants`); required (§8.1) |
+| `SPREAD_GROWTH` | `"learned-step-table"`, **descriptor-carried** (`constants`); required (§8.1) |
+| `spread_growth` | **checkpoint-carried**, shipped in the head file as the `(P·S) × 6` table (§8.1) |
 | `step_weight` | **checkpoint-carried**, shipped in the head file (§8.2) |
 | `ROPE_BASE` | `1000` |
 | RMSNorm `eps` | `1e-6` |
@@ -899,7 +906,7 @@ space, carb/insulin in log1p space).
   patch flatten; the masked-patch fill (feat 0 zeroed, feat 3 set, the maskable
   feats at `normalize(0)` or the announced plan); the bool attention mask; the
   `step_weight` map (§8.2) and the head MLP over its output;
-  `assemble_quantiles` (softplus, horizon mean, growth profile, median-scaled tie,
+  `assemble_quantiles` (softplus, horizon mean, growth table, median-scaled tie,
   cumsum); and the
   optional conformal apply.
 - **Watch the `bg_masked` bit.** Nothing else writes feat 3, so a builder that

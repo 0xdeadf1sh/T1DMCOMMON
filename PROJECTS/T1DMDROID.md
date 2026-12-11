@@ -66,6 +66,13 @@ but `"sqrt-origin-distance"`, and a head block whose `decoder` is not
 `"learned-step-weights"` (`../SPEC/inference.md` §8.1–8.2). The adapter fit's
 backward holds the `g·(1 + β·|delta|)` scale constant, as training does.
 
+**Deviation: the fan it decodes is not the specification's.** `../SPEC/inference.md`
+§8.1 grows the spreads by the learned `spread_growth` table the head file ships
+last, under `constants.SPREAD_GROWTH = "learned-step-table"`. `spread_growth` in
+`crates/t1dm-core/src/head.rs` computes `√d / mean √d` instead, `parse_descriptor`
+in `preproc.rs` refuses the new constant, and the head-file reader expects
+`step_weight` last. A model exported by the current `T1DMAI` does not load.
+
 **There is no GPU or NPU inference.** The NeuroPilot runtime ships through Play
 feature delivery, which a sideload-only build cannot fetch, and the stock
 ExecuTorch AAR registers the XNNPACK CPU delegate and nothing else.
