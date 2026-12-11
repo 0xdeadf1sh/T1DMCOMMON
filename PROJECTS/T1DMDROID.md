@@ -309,13 +309,13 @@ one `measurement` table. It binds nothing but `T1DMDROID`:
   user-started. The backup archive carries it, merged on each row's `clientId`; a delete writes an
   `event_tombstone` of kind `measurement` that a restore honours.
 
-Medications sit beside it in `medication` and `medication_intake`: a list, a
-taken-or-skipped log and reminders, under the same limits and the same archive
-discipline (tombstone kinds `medication` and `medication_intake`). `MedicationReminders` arms one exact alarm for the earliest due slot
-and re-arms on process start, `TIME_SET` and `TIMEZONE_CHANGED`; a revoked
-exact-alarm grant falls back to an inexact alarm. Reminders use their own channel
-`t1dm.meds.reminder` and receiver, and share nothing with the glucose alarms: no
-alarm sound, no DND bypass, no full-screen intent.
+Medications sit beside it in `medication` and `medication_intake`: a list and a
+taken-or-skipped log, under the same limits and the same archive discipline
+(tombstone kinds `medication` and `medication_intake`). No screen lists, logs or
+edits either table, or the measurements; the rows are read by Stats, the export,
+the health report PDF and the backup archive. `MedicationReminders` runs with
+`enabled = { false }`: it posts nothing, and each sync (process start, `TIME_SET`,
+`TIMEZONE_CHANGED`) cancels any alarm, notification and snooze an earlier build armed.
 
 A logged meal and a food may also carry protein, fat and energy. They are a
 record only: carbohydrate and GI stay the sole meal inputs to the appearance
@@ -325,7 +325,7 @@ curve, the calculators, the forecast and the Nightscout bridge, and
 Trackers (`Settings → Trackers`) switch each of these on or off for display; a
 tracker switched off keeps its rows. Every manual tracker is off until switched
 on, and medications are on until switched off; only explicit switches are stored
-(`health.tracker_choices`). Health leaves the navigation while nothing is on.
+(`health.tracker_choices`).
 The camera's pulse and respiration chart on Stats → Vitals whatever the
 switches say. Steps are recorded only while Record steps
 (`privacy.record_steps`) is on; off is the same state as a denied
