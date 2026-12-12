@@ -11,11 +11,8 @@ that between them implement one physiology, one model contract and one link.
 | [T1DMKDE](https://github.com/0xdeadf1sh/T1DMKDE) | A KDE Plasma wallpaper and panel widget showing what the phone pushes over the link |
 
 > [!CAUTION]
-> **Research and educational use only.** The T1DM projects are personal research
-> artifacts, not medical devices, and are not clinically validated. Nothing here
-> may be used to make medical, diagnostic, or treatment decisions, to calculate
-> or adjust insulin doses, or to guide diabetes management in any way. For
-> medical advice, consult a qualified healthcare professional.
+> Research use only: not a medical device, not clinically validated, and never to be used for
+> treatment or insulin-dosing decisions.
 
 ## Why this exists
 

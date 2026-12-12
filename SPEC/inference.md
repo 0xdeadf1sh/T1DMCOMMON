@@ -17,11 +17,8 @@ their order, the circadian bins and the five-minute grid are defined there; this
 document says how the model uses them.
 
 > [!CAUTION]
-> **Research and educational use only.** T1DMAI is trained on synthetic
-> simulator data and is **not a medical device**. Its output is a forecast of
-> artificial or research signals, **not** clinical guidance. It must not be used
-> to make medical, diagnostic, or treatment decisions, to calculate or adjust
-> insulin doses, or to manage diabetes in any way. No regulatory clearance.
+> Research use only: not a medical device, not clinically validated, and never to be used for
+> treatment or insulin-dosing decisions.
 
 The model is plain **fp32 PyTorch** — no autocast, no custom CUDA. A non-PyTorch
 runtime reimplements only the pre/post-processing: per-channel normalization, the
