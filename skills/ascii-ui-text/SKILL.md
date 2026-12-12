@@ -38,7 +38,7 @@ The trend glyphs are Unicode, because ASCII stand-ins (`^^ / -> \ vv`) do not re
 | falling | `↘` |
 | falling fast | `⇊` |
 
-- The set is defined once, in T1DMDROID `BgFormat.arrow`. Call it; do not redraw the arrow.
+- The set is defined once, in Polyphemus `BgFormat.arrow`. Call it; do not redraw the arrow.
 - A link consumer (T1DMKDE) draws the same set from the trend enum it receives.
 
 ## Exception: letters of a translation

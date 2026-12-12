@@ -1,4 +1,4 @@
-# T1DMDROID — working knowledge
+# Polyphemus — working knowledge
 
 The Android app: reads the CGM, runs forecasting on device, owns the patient's
 data, pushes to paired BLE peripherals over the link, and can mirror a
@@ -269,7 +269,7 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   `http://` URL is refused before a byte leaves unless the user opted that one
   host in (`ns.cleartext_host`); a refused row stays queued. **Remove** deletes
   the secret, the URL and every queued row at once.
-  Not a specification: it binds nothing but `T1DMDROID`, and nothing about it
+  Not a specification: it binds nothing but `Polyphemus`, and nothing about it
   belongs in `SPEC/`.
 - **OpenStreetMap tile servers** — the exercise review's map fetches basemap
   tiles directly while a bout is being read, when Map tiles
@@ -277,7 +277,7 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   over cached tiles or a plain backdrop and requests nothing. Nothing of the
   patient's is sent, but the request discloses which tiles are being looked at,
   and a review of a recorded route is what that is a function of.
-- **The analysis server** — only while Encrypted analysis (`privacy.analyze`,
+- **The analysis server** (`polyphemus-server`, the app's private backend) — only while Encrypted analysis (`privacy.analyze`,
   off by default) is on, Offline is off, and a server URL (`analyze.url`, empty
   by default) is set, in Settings → Polyphemus settings. **Analyze** on a capture
   in Twin → Captures sends it the CKKS-encrypted input vector of that photo
@@ -290,9 +290,9 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   default) off a result is held in memory only; the server sees request times and sizes, the model addressed, the
   access code and the network address. A plain `http://` URL is refused unless
   that one host was opted in (`analyze.cleartext_host`). The bearer token is
-  sent only to the origin its code was redeemed on. `T1DMDROID`'s
-  `docs/ANALYZE.md` holds the rest; the wire contract belongs to the server's
-  project, not to `SPEC/`.
+  sent only to the origin its code was redeemed on. `Polyphemus`'s
+  `docs/ANALYZE.md` holds the rest; the wire contract belongs to
+  `polyphemus-server`, not to `SPEC/`.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
@@ -306,7 +306,7 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
 
 Manual health logs — weight, blood pressure, pulse, sleep, temperature, SpO₂,
 ketone, labs, caffeine, alcohol — and the camera's pulse and respiration live in
-one `measurement` table. It binds nothing but `T1DMDROID`:
+one `measurement` table. It binds nothing but `Polyphemus`:
 
 - `MeasurementType` in `core/model` is the only definition of each type's key,
   storage unit, display conversions and input range. Nothing else may restate one.

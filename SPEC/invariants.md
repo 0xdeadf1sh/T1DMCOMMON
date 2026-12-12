@@ -26,7 +26,7 @@ in epoch milliseconds:
 ts % 300000 == 0
 ```
 
-`T1DMDROID` **snaps** a timestamp to the nearest grid slot before storing it; a
+`Polyphemus` **snaps** a timestamp to the nearest grid slot before storing it; a
 tie goes to the later slot:
 
 ```
@@ -38,7 +38,7 @@ the other rounds both land on the grid and both pass every validation, while
 filing the same reading in different buckets.
 
 Gaps are explicit. A grid slot with no measurement stores `NULL`, or a gap-fill
-flagged interpolated: `T1DMDROID` stores a straight line between two measured
+flagged interpolated: `Polyphemus` stores a straight line between two measured
 readings. The flag stays on the row. A gap-fill never displaces a measurement,
 never clears an alarm, and never enters a statistic as a measurement.
 
@@ -50,7 +50,7 @@ No model output is ever stored as a sample, and no carry-forward value is.
 
 ## 2. `tz_offset`
 
-*Binds: `T1DMSIM`, `T1DMAI`, `T1DMDROID`.*
+*Binds: `T1DMSIM`, `T1DMAI`, `Polyphemus`.*
 
 `tz_offset` is the client's UTC offset **in minutes, east-positive**, at the time
 of the event. `UTC−5` is `-300`.
@@ -61,7 +61,7 @@ fact. It never shifts the timestamp itself: `ts` is always UTC.
 Anything aggregating by day states whether its day boundary is UTC or local; the
 two disagree for a quarter of the world and across every DST transition.
 
-`T1DMDROID`'s statistics state it in the day-boundary block on `advanced_stats`
+`Polyphemus`'s statistics state it in the day-boundary block on `advanced_stats`
 in `crates/t1dm-core/src/stats.rs`: every day-keyed reduction there — the weekday
 × hour grid, the AGP ribbon, the six-hour diurnal buckets, MODD, ADRR and the
 day-to-day SD — is keyed on **local** time, resolved per sample from that
@@ -87,7 +87,7 @@ written back.
 | Basal slot dose | units **delivered in that slot** | Not a rate. Summing slots yields a daily total. |
 | Glycaemic index | 0–100 | A GI, not a 0–1 fraction. |
 | Heart rate | bpm | |
-| Exercise | grams of carbohydrate equivalent | `T1DMDROID` only, and no model input. Glucose disposal, expressed as the carbohydrate it offsets. Never a duration, an intensity, or an energy. Positive-valued; the sign lives in the equation that subtracts it. See §5. |
+| Exercise | grams of carbohydrate equivalent | `Polyphemus` only, and no model input. Glucose disposal, expressed as the carbohydrate it offsets. Never a duration, an intensity, or an energy. Positive-valued; the sign lives in the equation that subtracts it. See §5. |
 | Duration | minutes | Everywhere `duration_min` appears. |
 | Rate constants | per hour | `ka_per_hour`, `ke_per_hour`. |
 | Timestamps | epoch milliseconds, UTC | |
@@ -109,7 +109,7 @@ nine: 100 mg/dL prints as `5.6` under 18.0 and `5.5` under 18.0182.
 
 ## 4. The two risk spaces
 
-*Binds: `T1DMSIM`, `T1DMAI`, `T1DMDROID`. The most easily conflated pair in the suite.*
+*Binds: `T1DMSIM`, `T1DMAI`, `Polyphemus`. The most easily conflated pair in the suite.*
 
 Two Kovatchev parameterizations coexist **by design**. They are numerically
 similar, dimensionally incompatible, and must never be mixed.
@@ -178,7 +178,7 @@ The **bounds** are not duplicated: `T1DMAI` reaches `BG_CLAMP_MIN` /
 `BG_CLAMP_MAX` in `T1DMSIM/simulator.py` through a symlinked checkout. That is
 the pattern the constants themselves should follow.
 
-`T1DMDROID` holds no copy. Its Rust core reads the block from the descriptor,
+`Polyphemus` holds no copy. Its Rust core reads the block from the descriptor,
 **rejects** a descriptor that omits it rather than defaulting to any scale, and
 takes every model-path bound from it — the input clamp, the `f_inv` output clamp,
 and the rail-pinned degeneracy test alike. A rail-pin check against a fixed
@@ -194,7 +194,7 @@ and the rail-pinned degeneracy test alike. A rail-pin check against a fixed
 3. **Risk space never leaves the decode.** Every BG the phone stores, draws or
    sends — samples, prediction lines, quantile fans — is mg/dL. Decoding from
    model space happens on the phone, before anything is stored.
-4. Only `T1DMAI` (which trains and exports) and `T1DMDROID` (which decodes) have
+4. Only `T1DMAI` (which trains and exports) and `Polyphemus` (which decodes) have
    any business with model space.
 5. **A descriptor and a model artifact are one unit.** They are coherent only if
    they come from the same export run, and nothing on device can check that: a
@@ -203,7 +203,7 @@ and the rail-pinned degeneracy test alike. A rail-pin check against a fixed
 
 ## 5. Curve semantics
 
-*Binds: `T1DMSIM`, `T1DMAI`, `T1DMDROID`.*
+*Binds: `T1DMSIM`, `T1DMAI`, `Polyphemus`.*
 
 A curve is a **per-five-minute rate series that sums to the event's total**. It is
 never an amount-in-body.
@@ -219,7 +219,7 @@ What the rate *is* differs by channel:
 - **Exercise — glucose disposal rate.** Grams of carbohydrate equivalent removed
   from the blood per bucket: a gamma curve spread across the session and the
   ninety minutes after it. Not the session's duration, intensity, or energy cost.
-  This channel binds `T1DMDROID` alone: it records exercise and builds this
+  This channel binds `Polyphemus` alone: it records exercise and builds this
   curve, and no model input carries one (`inference.md` §6).
 
 A gamma bucket carries the density `t^(k−1)·e^(−t/θ)` averaged over sixteen
@@ -288,7 +288,7 @@ k         = 3.0
 dur       = duration_min + 90                      # minutes
 ```
 
-`carb_equiv_per_min` is per-patient: `T1DMDROID` takes the patient's own value and
+`carb_equiv_per_min` is per-patient: `Polyphemus` takes the patient's own value and
 defaults to `0.5`. Magnitude scales with duration alone; pace, heart rate and
 energy never enter it.
 
@@ -315,7 +315,7 @@ authoritative and is never re-derived from the parameters beside it.
 
 ## 6. Forecast layout
 
-*Binds: `T1DMAI` → `T1DMDROID` → `T1DMKDE`.*
+*Binds: `T1DMAI` → `Polyphemus` → `T1DMKDE`.*
 
 A prediction carries a median line, a seven-level quantile fan, and a twelve-bin
 circadian distribution with a confidence scalar.
@@ -338,7 +338,7 @@ must be stated, not inferred.
 
 ### 6.1 The metric levels
 
-*Binds: `T1DMAI` ↔ `T1DMDROID`. `T1DMAI` computes these metrics; a forecast
+*Binds: `T1DMAI` ↔ `Polyphemus`. `T1DMAI` computes these metrics; a forecast
 scored on the phone keys off the same four levels, or the two accuracy figures
 are not comparable.*
 
@@ -384,7 +384,7 @@ configurable bands on the phone.
 
 ### 6.2 The band projection
 
-*Binds: `T1DMAI` ↔ `T1DMDROID`.*
+*Binds: `T1DMAI` ↔ `Polyphemus`.*
 
 A forecast is a fan and not a line, so the effective point forecast the level
 metrics score is the band point nearest the truth:
@@ -418,7 +418,7 @@ without naming which basis yours is.
 
 ### 6.3 CG-EGA anchoring and window
 
-*Binds: `T1DMAI` ↔ `T1DMDROID`.*
+*Binds: `T1DMAI` ↔ `Polyphemus`.*
 
 CG-EGA scores a point-error grid and a rate-of-change grid jointly, so it needs a
 step *before* the forecast's first step to difference against. That step is the
@@ -489,9 +489,9 @@ The rate grid is scored only where the band actually missed.
 
 ## 7. CGM source authority
 
-*Binds: `T1DMDROID`.*
+*Binds: `Polyphemus`.*
 
-`T1DMDROID` records several CGM sensors at once. Each is **active** — its readings
+`Polyphemus` records several CGM sensors at once. Each is **active** — its readings
 are retained and the BG panel may be switched to it. Exactly one is also
 **authoritative**.
 
@@ -515,7 +515,7 @@ Places where an implementation is known to disagree with this document. The
 document is normative; each entry is a defect awaiting a change in the named
 repository. An entry is **deleted** once the implementation agrees.
 
-1. **`T1DMDROID` clamps clinical risk to `[20, 500]`.** §4 fixes the clinical
+1. **`Polyphemus` clamps clinical risk to `[20, 500]`.** §4 fixes the clinical
    domain at `[20, 600]`; `CLINICAL_BG_CLAMP_MAX` in `crates/t1dm-core/src/lib.rs`
    is 500, and `KovatchevScale.kt` mirrors it for the display chrome that cannot
    reach the JNI seam. The client's golden vectors pin the current bound and need
@@ -531,7 +531,7 @@ them**; unifying them would be the defect.
    purposes. Never unify them.
 
 2. **The phone withholds a predicted alarm the scored one raises.** At the first
-   step where either §6.1 edge crosses, `T1DMDROID` raises nothing if both do —
+   step where either §6.1 edge crosses, `Polyphemus` raises nothing if both do —
    the hypo edge below low and the hyper edge at or above high — and reads the
    forecast `UNSURE`. `T1DMAI`'s scored alarm has no such case.
 

@@ -3,7 +3,7 @@ name: enter-project
 description: >-
   Run this FIRST, before any work on a T1DM sister project. The harness starts in T1DMCOMMON, which
   holds the suite's shared rules but none of its code — the projects are sibling checkouts at
-  ../T1DMSIM, ../T1DMAI, ../T1DMDROID and ../T1DMKDE. This skill is the orientation ritual: which
+  ../T1DMSIM, ../T1DMAI, ../Polyphemus and ../T1DMKDE. This skill is the orientation ritual: which
   files to read before touching a project, in what order, and what each project's local gates are.
   Triggers: any request naming a sister project, "work on the app", "retrain",
   "the simulator", or any task whose files are not in T1DMCOMMON itself.
@@ -17,7 +17,7 @@ discover after a mistake.
 
 ## 1. Identify the project and confirm the path
 
-Map the request to exactly one of `../T1DMSIM`, `../T1DMAI`, `../T1DMDROID`,
+Map the request to exactly one of `../T1DMSIM`, `../T1DMAI`, `../Polyphemus`,
 `../T1DMKDE`. A
 request spanning two is a cross-repository change: read
 `shared-contract-change` as well, and still write to only one.
@@ -32,7 +32,7 @@ In order:
 - `../<PROJECT>/docs/` — the interface documentation relevant to the task
 
 All four projects carry a `CLAUDE.md`, and it holds the local rules this
-repository deliberately does not: `T1DMDROID`'s two-branch and build-both
+repository deliberately does not: `Polyphemus`'s two-branch and build-both
 discipline, for one. Skills bind separately; a project with
 none is still bound by `../CLAUDE.md` and `SPEC/`.
 
@@ -40,21 +40,21 @@ none is still bound by `../CLAUDE.md` and `SPEC/`.
 
 Current at the time of writing — verify against the project:
 
-- **`T1DMDROID` / `publish-audit`** — mandatory before anything leaves that
+- **`Polyphemus` / `publish-audit`** — mandatory before anything leaves that
   repository. `main` is published; `private` is never published — it goes only
   to the private backup remote `personal` — and carries the protocol document,
   the sensor reset and real patient data. The repository has twice had to be
   deleted after private content reached GitHub. Never push, add a remote, or
   create a repository there without running it.
-- **`T1DMDROID` / `terse-ui-text`** — read before writing any user-facing string.
+- **`Polyphemus` / `terse-ui-text`** — read before writing any user-facing string.
 - **All projects / `ascii-ui-text`** (here, `skills/`) — user-facing strings are ASCII only,
   except the BG direction arrow and the letters of a translated `values-<lang>/` resource.
-- **`T1DMDROID` / `android-device-testing`** — the build/deploy/screenshot loop.
-- **`T1DMDROID` gates, local only** — `:calc:testDebugUnitTest` (rail invariants
+- **`Polyphemus` / `android-device-testing`** — the build/deploy/screenshot loop.
+- **`Polyphemus` gates, local only** — `:calc:testDebugUnitTest` (rail invariants
   on the dose calculator) and `cargo test -p t1dm-core` (bit-for-bit core
   vectors); no CI fires. Its `CLAUDE.md` adds a standing rule: build **both**
   branches, and install the release build on the phone when one is attached.
-- **`T1DMKDE`** — builds against `../T1DMDROID/crates/t1dm-link`; after any QML
+- **`T1DMKDE`** — builds against `../Polyphemus/crates/t1dm-link`; after any QML
   change, the offscreen render check in its `CLAUDE.md`. Never commit a snapshot
   or a render made from real data.
 

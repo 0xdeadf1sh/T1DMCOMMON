@@ -1,6 +1,6 @@
 # Link
 
-*Binds: `T1DMDROID` (central) → `T1DMKDE` and any other BLE receiver (peripherals).*
+*Binds: `Polyphemus` (central) → `T1DMKDE` and any other BLE receiver (peripherals).*
 
 A BLE GATT link on which the phone pushes sealed records to paired peripherals.
 Data flows phone → peripheral only. Multi-byte integers are little-endian unless
@@ -382,4 +382,4 @@ frame      = 01 00000000 0000000000000000
              142a05b0d197782e62c52722ca05bfcd79d79a2428685774eba1acecf5297964d17e
 ```
 
-Record encodings are pinned by `T1DMDROID/crates/t1dm-link/testdata/records_golden.json`.
+Record encodings are pinned by `Polyphemus/crates/t1dm-link/testdata/records_golden.json`.

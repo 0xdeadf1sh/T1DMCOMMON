@@ -1,6 +1,6 @@
 # The inference contract
 
-*Binds: `T1DMAI` → `T1DMDROID`.*
+*Binds: `T1DMAI` → `Polyphemus`.*
 
 A hardware- and framework-agnostic account of loading a trained T1DMAI checkpoint
 and producing a blood-glucose (BG) forecast — on CPU, GPU, NPU, mobile, or a
@@ -8,7 +8,7 @@ non-PyTorch runtime. Verified against `T1DMAI`'s own source: `config.py`,
 `model.py`, `utils.py`, `normalization.py`, `inference.py`.
 
 **This is the only copy.** `T1DMAI` produces what is described here and
-`T1DMDROID` consumes it; each keeps a stub pointing at this document. Changing
+`Polyphemus` consumes it; each keeps a stub pointing at this document. Changing
 anything below is a shared-contract change — read
 `../skills/shared-contract-change` first.
 
@@ -104,7 +104,7 @@ not a feature switch: nothing in the decode branches on it. A consumer is free t
 reject a version it does not know, but that makes the string a hard gate, and
 every consumer holding such a gate must be re-pointed in the same change that
 moves `T1DMAI/config.py`'s `ARCH_VERSION`. An artifact whose version no shipped
-consumer accepts must not be deployed. `T1DMDROID` accepts `risk-v7` only
+consumer accepts must not be deployed. `Polyphemus` accepts `risk-v7` only
 (`crates/t1dm-core/src/preproc.rs:22`, `testdata/reference_descriptor.json:8`,
 the `Inference.kt:74` comment); those three move with `ARCH_VERSION`.
 
@@ -390,7 +390,7 @@ they guessed and the dose they injected — never a corrected total and never th
 delivered amount. The training corpus is built to the same rule (`cache.md` §4),
 so a curve summing to true grams or to delivered units, and a spike at the
 logging step, are each a channel the model never saw.
-Exercise is not a model input: `T1DMDROID` records it,
+Exercise is not a model input: `Polyphemus` records it,
 `invariants.md` §3 and §5 fix its unit and its curve, and no model consumes it.
 
 **normalize (raw → z):**
@@ -746,7 +746,7 @@ nothing.
 **Where each fit lives.** A checkpoint-carried delta is fit on the **simulator**
 distribution; for real-world CGM it must be re-fit per cohort or omitted, and the
 export path ships none. Off device, `T1DMAI/conformal.py` fits and applies one
-delta and `T1DMAI/mondrian.py` bins it into a stack. On device, `T1DMDROID` fits a
+delta and `T1DMAI/mondrian.py` bins it into a stack. On device, `Polyphemus` fits a
 **marginal** per-patient delta from forecasts replayed over the patient's own recent history — one
 `(step, τ)` correction, no region axis — and applies it only to fans that are
 drawn: its own, and the forecast record it pushes to peripherals (`link.md` §5.5,

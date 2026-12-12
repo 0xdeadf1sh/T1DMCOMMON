@@ -17,7 +17,7 @@ by the repository's own files reaches the contract.
 
 Patients here never exercise: no constant, patient field, event channel, step key
 or normalized channel for it. `../SPEC/invariants.md` §3 and §5 keep the unit and
-the curve for `T1DMDROID` alone.
+the curve for `Polyphemus` alone.
 
 ## Reading the comparison artefacts
 

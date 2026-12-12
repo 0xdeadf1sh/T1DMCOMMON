@@ -1,7 +1,7 @@
 # T1DMAI — working knowledge
 
 Trains the forecasting transformer on `T1DMSIM`'s synthetic traces and exports
-the ExecuTorch artifact plus the descriptor `T1DMDROID` loads. Python. MIT.
+the ExecuTorch artifact plus the descriptor `Polyphemus` loads. Python. MIT.
 
 Passive tooling — run by hand when a new model is wanted.
 
@@ -26,7 +26,7 @@ production, normalisation, export, GUI or metric path reads it, and the exported
 descriptor's statistics key exactly its `inputs.channels`.
 `../SPEC/inference.md` §6 fixes that input and what carbohydrate and insulin
 mean in it; `../SPEC/invariants.md` §3 and §5 keep the unit and the disposal
-curve for `T1DMDROID`'s record alone.
+curve for `Polyphemus`'s record alone.
 
 **The model forecasts, and nothing else.** The horizon is the window's last
 `PREDICTION_PATCHES` patches. A `bg_masked` bit announces it, and any context gap,
@@ -162,7 +162,7 @@ wins. `docs/INFERENCE.md` is the stub that routes there and lists where each
 concern is implemented.
 
 The four metric levels, the band projection, and the CG-EGA anchoring and window
-are shared with `T1DMDROID`, which scores its own forecasts against them, so they
+are shared with `Polyphemus`, which scores its own forecasts against them, so they
 are defined in `../SPEC/invariants.md` §6.1–6.3. `config.py` holds the
 implementation; a document here stating what those levels are, rather than which
 name to import, is a second copy.

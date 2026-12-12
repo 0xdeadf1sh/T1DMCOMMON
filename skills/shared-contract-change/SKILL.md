@@ -27,7 +27,7 @@ places across three repositories and three languages.
 Search all four sibling checkouts:
 
 ```
-rg -n '<the constant, field name, or formula>' ../T1DMSIM ../T1DMAI ../T1DMDROID ../T1DMKDE
+rg -n '<the constant, field name, or formula>' ../T1DMSIM ../T1DMAI ../Polyphemus ../T1DMKDE
 ```
 
 List what was found before proceeding. A surprising count is itself the finding;

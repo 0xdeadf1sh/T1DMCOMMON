@@ -13,8 +13,8 @@ shown as text, as sent.
 
 ## Seams
 
-- `daemon/` depends on `../T1DMDROID/crates/t1dm-link` by path. The crate is
-  identical on T1DMDROID's `main` and `private`, so either checkout builds it.
+- `daemon/` depends on `../Polyphemus/crates/t1dm-link` by path. The crate is
+  identical on Polyphemus's `main` and `private`, so either checkout builds it.
 - The daemon writes `$XDG_STATE_HOME/t1dmkde/snapshot.json`; both packages read
   it every 15 s through Plasma5Support's `executable` engine. No compiled QML
   plugin; `tools/install.sh` installs both per-user with `kpackagetool6`, copying
