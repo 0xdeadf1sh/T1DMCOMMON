@@ -445,7 +445,7 @@ map to 0). Every non-dosed step is 0 raw. `N_INPUT_FEATURES = 10`, `PATCH_DIM = 
 `bg_masked` at feat 9.
 
 **From a logged dose** — the rule the phone corpus was converted under
-(`T1DMAI/t1dmdroid_converter.py`), which a consumer must reproduce:
+(`T1DMAI/polyphemus_converter.py`), which a consumer must reproduce:
 
 - **Onset.** `round((ts − grid_start) / 5 min)`; a dose whose onset falls outside the
   window is absent, whatever its action tail. Doses sharing a step sum; their

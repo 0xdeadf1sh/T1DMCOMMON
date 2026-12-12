@@ -54,17 +54,13 @@ than a delivery schedule lives in a memory, not in any source file.
 memory. Read the index and open only the entries your task touches. There are
 more than twenty for `Polyphemus` alone.
 
-Three cautions:
+Two cautions:
 
 - **A memory records what was true when it was written.** It is not verified
   against the code. If one names a file, a constant, a device, or a decision,
   confirm it still holds. Where a memory and this specification disagree, this
   specification wins; where a memory and the code disagree, the code wins and the
   memory is a defect.
-- **Some projects have memories under an older path encoding**, left behind when
-  the checkout moved. `Polyphemus` and `T1DMSIM` both have a second directory
-  under `-home-omar-<PROJECT>/`, largely superseded and in places contradicting
-  the current set. Prefer the `-home-omar-Desktop-` directory.
 - **Do not write a shared fact into a memory.** A memory is local, private and
   unversioned. A fact true for more than one project belongs in `SPEC/`.
 
