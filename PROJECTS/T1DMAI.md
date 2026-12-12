@@ -5,9 +5,9 @@ the ExecuTorch artifact plus the descriptor `T1DMDROID` loads. Python. MIT.
 
 Passive tooling — run by hand when a new model is wanted.
 
-## The risk-v5 architecture
+## The risk-v7 architecture
 
-What `ARCH_VERSION = 'risk-v5'` carries that matters across the suite:
+What `ARCH_VERSION = 'risk-v7'` carries that matters across the suite:
 
 **No input or target smoothing.** The causal Savitzky-Golay smoother was deleted.
 Inputs, the forecast target and the anchor are the raw post-noise simulator
@@ -44,8 +44,8 @@ position input. `step_weight` is stored in the checkpoint and shipped in the hea
 file. The DILATE shape/time term of the loss is unchanged. `../SPEC/inference.md`
 §8.2 carries the nodes, the map and its initialization.
 
-**Configured capacity** — `D_MODEL` 32, `N_LAYERS` 32, `N_HEADS` 1, set through
-`resize_model.py`. Context window `[168, 336]` patches (84–168 h); see
+**Configured capacity** — `D_MODEL` 16, `N_LAYERS` 16, `N_HEADS` 1, set through
+`resize_model.py`. Context window `[48, 336]` patches (24–168 h); see
 `../SPEC/inference.md`.
 
 The clinical LBGI/HBGI indices in `T1DMSIM` stay on the published constants so
@@ -91,11 +91,14 @@ block carrying the layout, the masked-channel policy and each channel's transfor
 
 ## Checkpoints and metrics provenance
 
-**Every checkpoint carries `spread_tie_beta` and `spread_growth` buffers**: the β
-of `../SPEC/inference.md` §8.1's horizon-tied spreads, and the mark of their
-√-distance growth. One without either fails a strict load and the exporter refuses
-it. `models/t1dm-v0.1.0` has the tie and no growth; its 90% band covered 0.96 at
-30 min and 0.81 at 120 min, the constant-width signature the growth removes.
+**Every checkpoint carries `spread_tie_beta` and `spread_growth`**: the β of
+`../SPEC/inference.md` §8.1's horizon-tied spreads, a buffer, and the learned
+`(P+1) × 6` knots its growth table is built from, a parameter. The exporter writes
+the normalized `(P·S) × 6` table into the head file. A checkpoint without either,
+or one whose `spread_growth` is the scalar marker of the fixed √-distance growth,
+fails a strict load and the exporter refuses it. `models/t1dm-v0.1.0` has the tie
+and no growth; its 90% band covered 0.96 at 30 min and 0.81 at 120 min, the
+constant-width signature the growth removes.
 
 A checkpoint is self-contained: it embeds the training configuration and
 normalization statistics. Inference merges the EMA state dict over the plain one.
@@ -175,11 +178,12 @@ Public at <https://github.com/0xdeadf1sh/T1DMAI>, single branch `main`. History
 begins at the initial import, so a file overwritten before that commit is
 unrecoverable.
 
-- **Weights are never in the git tree.** All `.pt`/`.pth` are gitignored and
-  shipped out of band. The inference documentation describes the checkpoint
-  *format*, not a bundled file.
-- **Distribution archives are gitignored** (`*.tar.gz`). `T1DMAI_models.tar.gz`
-  is ~1.9 GB and sits in the repository root; the README links it.
+- **Weights are never in the git tree.** `.pt`, `.pth`, `.pte` and `*.tar.gz`
+  are gitignored. The zoo models trained on MetaboNet ship on Hugging Face, one
+  model repository per family in the `blood-glucose-forecasters` collection,
+  each holding both tracks in the repository form of `../SPEC/zoo.md` §1; the
+  README's *Download* section links them. T1DMAI's own models and checkpoints
+  are not shipped.
 - **Generated figures and reports are gitignored wholesale** — on the order of a
   gigabyte of regenerable PNGs under `figures/`, `models/*/` and
   `metrics/**/figures/`. The source scripts stay. The exception is
