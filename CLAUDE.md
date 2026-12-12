@@ -180,9 +180,8 @@ branch is unpublished, backed up only to a private GitHub repository, and its
 sensor-control protocol. That repository has twice had to be deleted after private
 content reached GitHub.
 
-`polyphemus-server` (`../polyphemus-server`), the private backend of Polyphemus
-(the Android app), is a private repository; nothing from it may enter
-`T1DMCOMMON`.
+`outis` (`../outis`), the Outis analysis service behind Polyphemus's encrypted
+analysis, is a private repository; nothing from it may enter `T1DMCOMMON`.
 
 Read `skills/common-boundary` before adding a file. Never move here:
 
