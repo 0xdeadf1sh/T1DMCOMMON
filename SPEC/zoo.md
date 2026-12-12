@@ -9,8 +9,17 @@ space, no patches, no masked spans, no head, no circadian output.
 
 ## 1. Bundle
 
-One zip: `<id>.descriptor.json` and the `.pte` its `artifact` names. The
-`.pte` is ExecuTorch, XNNPACK CPU, fp32, one method `forward`.
+A model is a `<id>.descriptor.json` and the `.pte` its `artifact` names, side by
+side. The `.pte` is ExecuTorch, XNNPACK CPU, fp32, one method `forward`. It ships
+in either of two forms, equal in content:
+
+- **Zip**: one model, the two files at the root.
+- **Hugging Face model repo**: one zoo family trained on one dataset, named
+  `<family>-<dataset>`. The root holds both tracks, `zoo-<family>` and
+  `zoo-<family>-causal`, each as a descriptor and its `.pte`. A consumer
+  enumerates `*.descriptor.json` at the root and tells the tracks apart by
+  `causal`, never by filename. `README.md`, `metrics.json` and `figures/` are
+  the model card, display only.
 
 ## 2. Descriptor
 
@@ -18,7 +27,7 @@ One zip: `<id>.descriptor.json` and the `.pte` its `artifact` names. The
 | --- | --- |
 | `format` | `"t1dm-zoo-1"`. Any other value is refused. |
 | `id` | Model identifier, unique on the device. |
-| `artifact` | `.pte` filename inside the bundle. |
+| `artifact` | `.pte` filename, beside the descriptor. |
 | `engine` | `"executorch_xnnpack_fp32"`. |
 | `model` | Zoo family name, display only. |
 | `causal` | `true`: trained and scored with zero doses after the origin. |

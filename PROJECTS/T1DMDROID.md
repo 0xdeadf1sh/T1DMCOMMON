@@ -211,7 +211,8 @@ the hindsight sweep, an alarm or a dose. An attached adapter scores in-sample on
 the days it was fitted on.
 
 **Zoo models are a second family, kept apart.** A `t1dm-zoo-1` bundle
-(`../SPEC/zoo.md`) imports through the same zip path, and `ModelStore.discover`
+(`../SPEC/zoo.md`) imports through the same zip path; the Hugging Face form is not
+read. `ModelStore.discover`
 skips it so the transformer path never sees it. `ZooController` parses every zoo
 descriptor, loads the selected one alone, runs it each forecast tick from
 `fitBgSeries` and `ChannelBuilder.rawDoseSlots`, and publishes its own predictions flow. A zoo model may be selected: `InferenceController.onZoo`
